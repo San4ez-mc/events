@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { useTranslations } from "@/lib/locale-context";
 import { TextField } from "@/components/ui/text-field";
 import { Button } from "@/components/ui/button";
+import { passwordProblem } from "@/lib/password-rules";
 
 function ResetPasswordForm() {
   const { t } = useTranslations();
@@ -26,6 +27,11 @@ function ResetPasswordForm() {
     setError(null);
     if (password !== confirm) {
       setError(t("auth.resetPassword.mismatch"));
+      return;
+    }
+    const problem = passwordProblem(password);
+    if (problem) {
+      setError(t(problem));
       return;
     }
     setIsSubmitting(true);

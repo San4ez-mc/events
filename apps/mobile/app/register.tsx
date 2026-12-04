@@ -10,6 +10,7 @@ import { AuthBackdrop } from "../src/components/auth/AuthBackdrop";
 import { GoogleSignInButton } from "../src/components/auth/GoogleSignInButton";
 import { spacing, type Palette, useThemedStyles } from "../src/lib/theme";
 import { readStoredInviteCode } from "../src/lib/install-referrer";
+import { passwordProblem } from "../src/lib/password-rules";
 
 export default function RegisterScreen() {
   const { styles } = useThemedStyles(makeStyles);
@@ -33,6 +34,15 @@ export default function RegisterScreen() {
   async function submit() {
     setError(null);
     setEmailTaken(false);
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) {
+      setError(t("auth.register.emailInvalid"));
+      return;
+    }
+    const problem = passwordProblem(password);
+    if (problem) {
+      setError(t(problem));
+      return;
+    }
     setLoading(true);
     try {
       await register({ email: email.trim(), password, name: name.trim() || undefined, referralCode: inviteCode.trim() || undefined });

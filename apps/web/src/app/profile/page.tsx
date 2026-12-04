@@ -31,6 +31,7 @@ import { TextField } from "@/components/ui/text-field";
 import { VerifyEmailBanner } from "@/components/verify-email-banner";
 import { InviteCard } from "@/components/invite-card";
 import { WebPushToggle } from "@/components/web-push-toggle";
+import { passwordProblem } from "@/lib/password-rules";
 
 type SocialType =
   "INSTAGRAM" | "TELEGRAM" | "FACEBOOK" | "TIKTOK" | "WEBSITE" | "OTHER";
@@ -305,6 +306,11 @@ export default function ProfilePage() {
   }
 
   async function changePassword() {
+    const problem = passwordProblem(pwNew);
+    if (problem) {
+      setPwMessage({ ok: false, text: t(problem) });
+      return;
+    }
     setPwSaving(true);
     setPwMessage(null);
     const result = await secureCall("/users/me/password", { currentPassword: pwCurrent, newPassword: pwNew });
@@ -578,6 +584,7 @@ export default function ProfilePage() {
       >
         <TextField label={t("profile.currentPassword")} type="password" value={pwCurrent} onChange={setPwCurrent} autoComplete="current-password" />
         <TextField label={t("profile.newPassword")} type="password" value={pwNew} onChange={setPwNew} autoComplete="new-password" />
+          <p className="text-xs text-muted">{t("auth.register.passwordHint")}</p>
         {pwMessage && <p role="status" className={`text-sm ${pwMessage.ok ? "text-green-600" : "text-danger"}`}>{pwMessage.text}</p>}
         <Button type="submit" variant="secondary" loading={pwSaving} disabled={!pwCurrent || pwNew.length < 8}>
           {t("profile.changePassword")}

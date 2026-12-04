@@ -9,6 +9,7 @@ import { TextField } from "@/components/ui/text-field";
 import { Button } from "@/components/ui/button";
 import { AuthShell } from "@/components/auth-shell";
 import { GoogleSignInButton } from "@/components/google-sign-in-button";
+import { passwordProblem } from "@/lib/password-rules";
 
 export default function RegisterPage() {
   const { register } = useAuth();
@@ -26,9 +27,18 @@ export default function RegisterPage() {
     e.preventDefault();
     setError(null);
     setEmailTaken(false);
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) {
+      setError(t("auth.register.emailInvalid"));
+      return;
+    }
+    const problem = passwordProblem(password);
+    if (problem) {
+      setError(t(problem));
+      return;
+    }
     setIsSubmitting(true);
     try {
-      await register({ email, password, name: name || undefined });
+      await register({ email: email.trim(), password, name: name.trim() || undefined });
       router.push("/welcome");
     } catch (err) {
       setEmailTaken(
@@ -77,6 +87,7 @@ export default function RegisterPage() {
             required
             autoComplete="new-password"
           />
+          <p className="-mt-2.5 text-xs text-muted">{t("auth.register.passwordHint")}</p>
 
           {error && (
             <div className="flex flex-col gap-2">

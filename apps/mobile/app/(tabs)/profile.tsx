@@ -17,6 +17,7 @@ import { ScreenHeader } from "../../src/components/ui/ScreenHeader";
 import { VerifyEmailBanner } from "../../src/components/auth/VerifyEmailBanner";
 import { radius, spacing, type Palette, useTheme, useThemedStyles } from "../../src/lib/theme";
 import { Chips } from "../../src/components/discover/FiltersSheet";
+import { passwordProblem } from "../../src/lib/password-rules";
 
 /** Buying credits directly is hidden for now — only the subscription is user-facing; flip this back on to restore it. */
 const SHOW_BUY_CREDITS = false;
@@ -196,6 +197,11 @@ export default function ProfileScreen() {
   }
 
   async function handleChangePassword() {
+    const problem = passwordProblem(pwNew);
+    if (problem) {
+      setPwMessage({ ok: false, text: t(problem) });
+      return;
+    }
     setPwSaving(true);
     setPwMessage(null);
     try {
@@ -317,6 +323,7 @@ export default function ProfileScreen() {
         <View style={styles.form}>
           <TextField label={t("profile.currentPassword")} value={pwCurrent} onChangeText={setPwCurrent} secureTextEntry />
           <TextField label={t("profile.newPassword")} value={pwNew} onChangeText={setPwNew} secureTextEntry />
+          <Text style={{ color: colors.muted, fontSize: 12 }}>{t("auth.register.passwordHint")}</Text>
           {pwMessage && <Text style={[styles.message, { color: pwMessage.ok ? colors.success : colors.danger }]}>{pwMessage.text}</Text>}
           <Button
             title={t("profile.changePassword")}
