@@ -27,6 +27,11 @@ export default function RegisterPage() {
     e.preventDefault();
     setError(null);
     setEmailTaken(false);
+    // The API refuses a sign-up with neither a name nor a nickname, and this form only has the name.
+    if (!name.trim()) {
+      setError(t("auth.register.nameRequired"));
+      return;
+    }
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) {
       setError(t("auth.register.emailInvalid"));
       return;
@@ -38,7 +43,7 @@ export default function RegisterPage() {
     }
     setIsSubmitting(true);
     try {
-      await register({ email: email.trim(), password, name: name.trim() || undefined });
+      await register({ email: email.trim(), password, name: name.trim() });
       router.push("/welcome");
     } catch (err) {
       setEmailTaken(
@@ -69,6 +74,7 @@ export default function RegisterPage() {
             label={t("auth.register.name")}
             value={name}
             onChange={setName}
+            required
             autoComplete="name"
           />
           <TextField

@@ -34,6 +34,11 @@ export default function RegisterScreen() {
   async function submit() {
     setError(null);
     setEmailTaken(false);
+    // The API refuses a sign-up with neither a name nor a nickname, and this form only has the name.
+    if (!name.trim()) {
+      setError(t("auth.register.nameRequired"));
+      return;
+    }
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) {
       setError(t("auth.register.emailInvalid"));
       return;
@@ -45,7 +50,7 @@ export default function RegisterScreen() {
     }
     setLoading(true);
     try {
-      await register({ email: email.trim(), password, name: name.trim() || undefined, referralCode: inviteCode.trim() || undefined });
+      await register({ email: email.trim(), password, name: name.trim(), referralCode: inviteCode.trim() || undefined });
       router.replace("/welcome");
     } catch (err) {
       setEmailTaken(err instanceof ApiRequestError && err.code === "EMAIL_ALREADY_REGISTERED");
