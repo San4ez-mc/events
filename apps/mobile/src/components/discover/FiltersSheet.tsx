@@ -21,6 +21,7 @@ import {
   type FormatFilter,
   type GroupSize,
   type TimePreset,
+  parseHourInput,
 } from "@kiro/types";
 import { API_URL } from "../../lib/api-client";
 import { useTranslations } from "../../lib/locale-context";
@@ -65,11 +66,28 @@ export function Chips<T extends string>({ value, options, onChange }: { value: T
   );
 }
 
-/** An hour-of-day input: digits only, 0–23; an emptied field falls back to the previous value instead of NaN/0. */
-function clampHour(raw: string, fallback: number): number {
-  const digits = raw.replace(/\D/g, "");
-  if (!digits) return fallback;
-  return Math.min(23, Number(digits));
+/** An hour-of-day input: digits only. It can be emptied while typing; leaving it shows the value in force. */
+function HourInput({ value, max, emptyValue, label, onChange }: { value: number; max: number; emptyValue: number; label: string; onChange: (v: number) => void }) {
+  const { styles } = useThemedStyles(makeStyles);
+  const [text, setText] = useState<string | null>(null);
+  // A value changed from outside (the reset button) wins over what was being typed.
+  const typed = text !== null && parseHourInput(text, max, emptyValue).value === value;
+  return (
+    <TextInput
+      value={typed ? text : String(value)}
+      onChangeText={(raw) => {
+        const next = parseHourInput(raw, max, emptyValue);
+        setText(next.text);
+        onChange(next.value);
+      }}
+      onBlur={() => setText(null)}
+      selectTextOnFocus
+      keyboardType="number-pad"
+      maxLength={2}
+      style={styles.hourInput}
+      accessibilityLabel={label}
+    />
+  );
 }
 
 /**
@@ -336,25 +354,11 @@ export function FiltersSheet({ visible, filters, onApply, onClose }: { visible: 
                 <View style={styles.hourRow}>
                   <View style={styles.hourField}>
                     <Text style={styles.hourLabel}>{t("filters.hourFrom")}</Text>
-                    <TextInput
-                      value={String(draft.hourFrom)}
-                      onChangeText={(v) => set({ hourFrom: clampHour(v, draft.hourFrom) })}
-                      keyboardType="number-pad"
-                      maxLength={2}
-                      style={styles.hourInput}
-                      accessibilityLabel={t("filters.hourFrom")}
-                    />
+                    <HourInput value={draft.hourFrom} max={23} emptyValue={0} label={t("filters.hourFrom")} onChange={(v) => set({ hourFrom: v })} />
                   </View>
                   <View style={styles.hourField}>
                     <Text style={styles.hourLabel}>{t("filters.hourTo")}</Text>
-                    <TextInput
-                      value={String(draft.hourTo)}
-                      onChangeText={(v) => set({ hourTo: clampHour(v, draft.hourTo) })}
-                      keyboardType="number-pad"
-                      maxLength={2}
-                      style={styles.hourInput}
-                      accessibilityLabel={t("filters.hourTo")}
-                    />
+                    <HourInput value={draft.hourTo} max={24} emptyValue={24} label={t("filters.hourTo")} onChange={(v) => set({ hourTo: v })} />
                   </View>
                 </View>
               )}

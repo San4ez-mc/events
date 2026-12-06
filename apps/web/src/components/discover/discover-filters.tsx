@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import {
   EMPTY_FILTERS,
   PRICE_SLIDER_MAX,
+  parseHourInput,
   type DatePreset,
   type DiscoveryFilters,
   type FormatFilter,
@@ -61,6 +62,42 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
       <h3 className="text-sm font-semibold">{title}</h3>
       {children}
     </section>
+  );
+}
+
+/** An hour-of-day input: digits only. It can be emptied while typing; leaving it shows the value in force. */
+function HourInput({
+  value,
+  max,
+  emptyValue,
+  label,
+  onChange,
+}: {
+  value: number;
+  max: number;
+  emptyValue: number;
+  label: string;
+  onChange: (v: number) => void;
+}) {
+  const [text, setText] = useState<string | null>(null);
+  // A value changed from outside (the reset button) wins over what was being typed.
+  const typed = text !== null && parseHourInput(text, max, emptyValue).value === value;
+  return (
+    <input
+      type="text"
+      inputMode="numeric"
+      maxLength={2}
+      aria-label={label}
+      value={typed ? text : String(value)}
+      onChange={(e) => {
+        const next = parseHourInput(e.target.value, max, emptyValue);
+        setText(next.text);
+        onChange(next.value);
+      }}
+      onFocus={(e) => e.target.select()}
+      onBlur={() => setText(null)}
+      className={`${inputCls} w-24`}
+    />
   );
 }
 
@@ -354,38 +391,20 @@ export function DiscoverFilters({
             />
             {draft.timePreset === "custom" && (
               <div className="flex items-center gap-2">
-                <input
-                  type="number"
-                  min={0}
-                  max={23}
-                  aria-label={t("filters.hourFrom")}
+                <HourInput
                   value={draft.hourFrom}
-                  onChange={(e) =>
-                    set({
-                      hourFrom: Math.min(
-                        23,
-                        Math.max(0, Number(e.target.value) || 0),
-                      ),
-                    })
-                  }
-                  className={`${inputCls} w-24`}
+                  max={23}
+                  emptyValue={0}
+                  label={t("filters.hourFrom")}
+                  onChange={(v) => set({ hourFrom: v })}
                 />
                 <span className="text-muted">–</span>
-                <input
-                  type="number"
-                  min={0}
-                  max={24}
-                  aria-label={t("filters.hourTo")}
+                <HourInput
                   value={draft.hourTo}
-                  onChange={(e) =>
-                    set({
-                      hourTo: Math.min(
-                        24,
-                        Math.max(0, Number(e.target.value) || 0),
-                      ),
-                    })
-                  }
-                  className={`${inputCls} w-24`}
+                  max={24}
+                  emptyValue={24}
+                  label={t("filters.hourTo")}
+                  onChange={(v) => set({ hourTo: v })}
                 />
               </div>
             )}

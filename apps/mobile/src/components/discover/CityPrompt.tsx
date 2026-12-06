@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import * as SecureStore from "expo-secure-store";
 import { Ionicons } from "@expo/vector-icons";
+import { pickPromptCities } from "@kiro/types";
 import { API_URL, getAccessToken } from "../../lib/api-client";
 import { useTranslations } from "../../lib/locale-context";
 import { radius, spacing, type Palette, useThemedStyles } from "../../lib/theme";
@@ -10,6 +11,7 @@ const DISMISSED_KEY = "kiro_city_prompt_dismissed";
 
 interface City {
   id: string;
+  slug: string;
   nameUk: string;
   nameEn: string;
 }
@@ -22,6 +24,8 @@ export function CityPrompt({ top }: { top: number }) {
   const { colors, styles } = useThemedStyles(makeStyles);
   const { t, locale } = useTranslations();
   const [cities, setCities] = useState<City[] | null>(null);
+  const [allCities, setAllCities] = useState<City[]>([]);
+  const [showAll, setShowAll] = useState(false);
   const [done, setDone] = useState(false);
 
   useEffect(() => {
@@ -33,8 +37,16 @@ export function CityPrompt({ top }: { top: number }) {
       const prefs = await fetch(`${API_URL}/api/v1/discovery/preferences`, { headers: { Authorization: `Bearer ${token}` } }).catch(() => null);
       if (!prefs?.ok || cancelled) return;
       if ((await prefs.json()).preferredCityId) return;
-      const list = await fetch(`${API_URL}/api/v1/geography/cities`).catch(() => null);
-      if (list?.ok && !cancelled) setCities(((await list.json()) as City[]).slice(0, 8));
+      const [list, busy] = await Promise.all([
+        fetch(`${API_URL}/api/v1/geography/cities`).catch(() => null),
+        fetch(`${API_URL}/api/v1/geography/cities/with-events`).catch(() => null),
+      ]);
+      if (!list?.ok) return;
+      const all = (await list.json()) as City[];
+      const busiest = busy?.ok ? ((await busy.json()) as City[]) : [];
+      if (cancelled) return;
+      setAllCities(all);
+      setCities(pickPromptCities(all, busiest));
     })();
     return () => {
       cancelled = true;
@@ -71,13 +83,18 @@ export function CityPrompt({ top }: { top: number }) {
         </Pressable>
       </View>
       {!done && (
-        <View style={styles.chips}>
-          {cities.map((c) => (
+        <ScrollView style={styles.chipsScroll} contentContainerStyle={styles.chips} nestedScrollEnabled>
+          {(showAll ? allCities : cities).map((c) => (
             <Pressable key={c.id} style={styles.chip} onPress={() => void choose(c)}>
               <Text style={styles.chipText}>{locale === "uk" ? c.nameUk : c.nameEn}</Text>
             </Pressable>
           ))}
-        </View>
+          {!showAll && (
+            <Pressable style={styles.chip} onPress={() => setShowAll(true)}>
+              <Text style={[styles.chipText, { color: colors.accentFrom }]}>{t("discover.cityPrompt.other")}</Text>
+            </Pressable>
+          )}
+        </ScrollView>
       )}
     </View>
   );
@@ -89,6 +106,7 @@ const makeStyles = (colors: Palette) =>
     row: { flexDirection: "row", alignItems: "flex-start", gap: spacing.sm },
     title: { color: colors.foreground, fontSize: 16, fontWeight: "800" },
     text: { color: colors.muted, fontSize: 14 },
+    chipsScroll: { maxHeight: 240 },
     chips: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
     chip: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.full, paddingHorizontal: 14, paddingVertical: 7 },
     chipText: { color: colors.foreground, fontSize: 14, fontWeight: "600" },

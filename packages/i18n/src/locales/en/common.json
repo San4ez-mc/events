@@ -439,7 +439,8 @@
       "title": "Which city are you in?",
       "text": "We'll show nearby events first.",
       "later": "Later",
-      "saved": "City saved"
+      "saved": "City saved",
+      "other": "Other city"
     },
     "viewList": "List",
     "viewCards": "Cards",

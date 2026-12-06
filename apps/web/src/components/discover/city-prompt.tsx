@@ -5,11 +5,13 @@ import { IoClose, IoLocationOutline } from "react-icons/io5";
 import { useAuth } from "@/lib/auth-context";
 import { useTranslations } from "@/lib/locale-context";
 import { getAccessToken } from "@/lib/api-client";
+import { pickPromptCities } from "@kiro/types";
 
 const DISMISSED_KEY = "kiro-city-prompt-dismissed";
 
 interface City {
   id: string;
+  slug: string;
   nameUk: string;
   nameEn: string;
 }
@@ -22,6 +24,8 @@ export function CityPrompt() {
   const { user } = useAuth();
   const { t, locale } = useTranslations();
   const [cities, setCities] = useState<City[] | null>(null);
+  const [allCities, setAllCities] = useState<City[]>([]);
+  const [showAll, setShowAll] = useState(false);
   const [done, setDone] = useState(false);
 
   useEffect(() => {
@@ -37,8 +41,16 @@ export function CityPrompt() {
       const prefs = await fetch("/api/v1/discovery/preferences", { headers: { Authorization: `Bearer ${token}` } }).catch(() => null);
       if (!prefs?.ok || cancelled) return;
       if ((await prefs.json()).preferredCityId) return;
-      const list = await fetch("/api/v1/geography/cities").catch(() => null);
-      if (list?.ok && !cancelled) setCities(((await list.json()) as City[]).slice(0, 8));
+      const [list, busy] = await Promise.all([
+        fetch("/api/v1/geography/cities").catch(() => null),
+        fetch("/api/v1/geography/cities/with-events").catch(() => null),
+      ]);
+      if (!list?.ok) return;
+      const all = (await list.json()) as City[];
+      const busiest = busy?.ok ? ((await busy.json()) as City[]) : [];
+      if (cancelled) return;
+      setAllCities(all);
+      setCities(pickPromptCities(all, busiest));
     })();
     return () => {
       cancelled = true;
@@ -79,8 +91,8 @@ export function CityPrompt() {
         </button>
       </div>
       {!done && (
-        <div className="mt-3 flex flex-wrap gap-2">
-          {cities.map((c) => (
+        <div className="mt-3 flex max-h-56 flex-wrap gap-2 overflow-y-auto">
+          {(showAll ? allCities : cities).map((c) => (
             <button
               key={c.id}
               type="button"
@@ -90,6 +102,15 @@ export function CityPrompt() {
               {locale === "uk" ? c.nameUk : c.nameEn}
             </button>
           ))}
+          {!showAll && (
+            <button
+              type="button"
+              onClick={() => setShowAll(true)}
+              className="rounded-full px-3.5 py-1.5 text-sm font-semibold text-[var(--accent-from)] underline"
+            >
+              {t("discover.cityPrompt.other")}
+            </button>
+          )}
         </div>
       )}
     </div>

@@ -48,6 +48,42 @@ export const EMPTY_FILTERS: DiscoveryFilters = {
 
 export const PRICE_SLIDER_MAX = 2000;
 
+/**
+ * What an hour-of-day field shows and filters by while someone types. The field may be emptied (otherwise the last
+ * digit can never be deleted); an empty field means "no limit on this side", which is `emptyValue`.
+ */
+export function parseHourInput(
+  raw: string,
+  max: number,
+  emptyValue: number,
+): { text: string; value: number } {
+  const digits = raw.replace(/\D/g, "").slice(0, 2);
+  if (!digits) return { text: "", value: emptyValue };
+  const value = Math.min(max, Number(digits));
+  return { text: value === Number(digits) ? digits : String(value), value };
+}
+
+/** The largest cities are always offered in the "pick your city" nudge, whatever has events this week. */
+const PINNED_CITY_SLUGS = ["kyiv", "kharkiv", "odesa", "dnipro", "lviv"];
+
+/**
+ * The short list for that nudge: the largest cities, then those with the most upcoming events.
+ * `busiest` comes from /geography/cities/with-events, already sorted by the number of events.
+ */
+export function pickPromptCities<T extends { id: string; slug: string }>(
+  all: T[],
+  busiest: { id: string }[],
+  limit = 8,
+): T[] {
+  const pinned = PINNED_CITY_SLUGS.map((slug) => all.find((c) => c.slug === slug));
+  const active = busiest.map((b) => all.find((c) => c.id === b.id));
+  const picked = new Set<T>();
+  for (const city of [...pinned, ...active]) {
+    if (city && picked.size < limit) picked.add(city);
+  }
+  return [...picked];
+}
+
 /** Named day parts (§7 "Час"); night wraps past midnight. */
 export const TIME_RANGES: Record<
   Exclude<TimePreset, "any" | "custom">,
