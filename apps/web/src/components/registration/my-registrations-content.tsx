@@ -8,6 +8,7 @@ import { useTranslations } from "@/lib/locale-context";
 import { getAccessToken } from "@/lib/api-client";
 import type { CursorPage, RegistrationWithEvent } from "@/lib/event-types";
 import { Button } from "@/components/ui/button";
+import { SharePlansButton } from "@/components/share-plans-button";
 
 const STATUS_LABEL_KEYS: Record<string, string> = {
   PENDING: "registration.pending",
@@ -84,6 +85,7 @@ export function MyRegistrationsContent() {
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4 px-4 py-8">
       <h1 className="text-lg font-bold accent-gradient-text">{t("nav.myRegistrations")}</h1>
+      <SharePlansButton t={t} />
 
       {loading && items.length === 0 && <p className="text-center text-muted">{t("common.loading")}</p>}
       {!loading && items.length === 0 && <p className="text-center text-muted">{t("common.empty")}</p>}

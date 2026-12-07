@@ -9,6 +9,7 @@ import type { CursorPage, EventCard, RegistrationWithEvent } from "../src/lib/ev
 import { radius, spacing, type Palette, useThemedStyles } from "../src/lib/theme";
 import { EmptyState } from "../src/components/ui/ScreenHeader";
 import { BoostControl, BoostQuota, useMyBoosts } from "../src/components/event/BoostControl";
+import { SharePlansButton } from "../src/components/event/SharePlansButton";
 
 type Tab = "upcoming" | "pending" | "saved" | "past" | "mine";
 
@@ -153,7 +154,9 @@ export default function MyEventsScreen() {
             <Ionicons name="chevron-forward" size={18} color={colors.muted} />
           </Pressable>
         )}
-        ListHeaderComponent={tab === "mine" && mine?.some((e) => e.status === "PUBLISHED") ? <BoostQuota data={boosts.data} t={t} /> : null}
+        ListHeaderComponent={
+          tab === "mine" ? (mine?.some((e) => e.status === "PUBLISHED") ? <BoostQuota data={boosts.data} t={t} /> : null) : <SharePlansButton t={t} />
+        }
         ListEmptyComponent={rows !== null ? <EmptyState icon="ticket-outline" text={t(`myEvents.empty.${tab}`)} /> : null}
       />
     </View>

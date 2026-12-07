@@ -7,6 +7,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import { ResourceNotFoundException } from "../common/exceptions/common-exceptions";
 import { ApiException } from "../common/exceptions/api.exception";
 import { NotificationsService } from "../notifications/notifications.service";
+import { FriendMatchService } from "../notifications/friend-match.service";
 import { BoostsService, isBoosted } from "../boosts/boosts.service";
 import { decodeFeedCursor, encodeFeedCursor, rotationScore, takeFeedPage } from "./top-slots";
 import { ageOn } from "../common/utils/age";
@@ -40,6 +41,7 @@ export class DiscoveryService {
     private readonly analytics: AnalyticsService,
     private readonly notifications: NotificationsService,
     private readonly boosts: BoostsService,
+    private readonly friendMatch: FriendMatchService,
   ) {}
 
   /** §57/§58 — ranked, filtered, cursor-paginated discovery feed. */
@@ -154,6 +156,7 @@ export class DiscoveryService {
       update: {},
     });
     this.analytics.record({ eventId, userId, action: "SAVE" });
+    void this.friendMatch.onInterest(userId, eventId).catch(() => undefined);
   }
 
   async markGoing(userId: string, eventId: string): Promise<void> {
@@ -167,7 +170,12 @@ export class DiscoveryService {
     if (existing) return;
     await this.prisma.eventIntent.create({ data: { userId, eventId } });
     this.analytics.record({ eventId, userId, action: "SAVE" });
-    void this.notifications.notifyFriendsOfGoing(userId, eventId).catch(() => undefined);
+    // The match first, so a friend who wants the same event hears "It's a match!" instead of also "friend is going".
+    void this.friendMatch
+      .onInterest(userId, eventId)
+      .catch(() => undefined)
+      .then(() => this.notifications.notifyFriendsOfGoing(userId, eventId))
+      .catch(() => undefined);
   }
 
   async unmarkGoing(userId: string, eventId: string): Promise<void> {

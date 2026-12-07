@@ -34,6 +34,7 @@ const RULES: Rule[] = [
   { title: "How was it?", ukTitle: "Як усе минуло?", body: /^Leave a review for "(.*)"\.$/s, ukBody: (m) => `Залиште відгук про «${q(m)}».` },
   { title: "Not enough registrations yet", ukTitle: "Поки замало реєстрацій", body: /^"(.*)" has (\d+)\/(\d+) of the minimum you set\./s, ukBody: (m) => `На «${q(m)}» зареєстровано ${q(m, 2)}/${q(m, 3)} від вашого мінімуму. Ви можете провести подію або скасувати її — автоматично вона не скасується.` },
   { title: "New event", ukTitle: "Нова подія", body: /^An organizer you follow published "(.*)"\.$/s, ukBody: (m) => `Організатор, на якого ви підписані, опублікував «${q(m)}».` },
+  { title: "It's a match!", ukTitle: "Збіг з другом!", body: /^You and (.*) both want to go to "(.*)"\. Go together\?$/s, ukBody: (m) => `Ви і ${q(m)} обоє хочете на «${q(m, 2)}». Йдемо разом?` },
   { title: "Friend is going", ukTitle: "Друг іде на подію", body: /^(.*) is going to "(.*)"\.$/s, ukBody: (m) => `${q(m)} іде на «${q(m, 2)}».` },
   { title: "New registration", ukTitle: "Нова реєстрація", body: /^Someone just registered for "(.*)"\.$/s, ukBody: (m) => `Хтось щойно зареєструвався на «${q(m)}».` },
   { title: "You're in!", ukTitle: "Ви в списку!", body: /^Your registration for "(.*)" was approved\.$/s, ukBody: (m) => `Вашу реєстрацію на «${q(m)}» підтверджено.` },

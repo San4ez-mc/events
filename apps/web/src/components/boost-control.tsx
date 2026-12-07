@@ -16,6 +16,13 @@ export interface MyBoosts {
   remaining: number;
   resetsAt: string;
   boosts: { eventId: string; startsAt: string; endsAt: string; active: boolean; peopleSeen: number; peopleOpened: number }[];
+  /** Bonus lifts for invited organizers (absent from an API that predates them). */
+  bonus?: { invitedOrganizers: number; earned: number; used: number; left: number; toNext: number };
+}
+
+/** Lifts that can be used right now: what is left of the plan this month plus bonus lifts. */
+export function liftsLeft(data: MyBoosts): number {
+  return data.remaining + (data.bonus?.left ?? 0);
 }
 
 const BOOST_HOURS = 72;
@@ -57,7 +64,14 @@ export function timeLeft(endsAt: string, t: (key: string) => string, now = Date.
 /** The line above "My events": lifts left this month, or where to get them. */
 export function BoostQuota({ data, t }: { data: MyBoosts | null; t: (key: string) => string }) {
   if (!data) return null;
+  const bonusLine = (data.bonus?.left ?? 0) > 0 && (
+    <p className="mb-4 -mt-2 flex items-center gap-2 text-sm text-amber-700 dark:text-amber-300">
+      <IoFlame className="h-4 w-4 shrink-0" aria-hidden="true" />
+      {fill(t("boost.bonusLeft"), { n: data.bonus!.left })}
+    </p>
+  );
   if (data.limit === 0) {
+    if (bonusLine) return <div className="mt-4">{bonusLine}</div>;
     return (
       <p className="mb-4 flex flex-wrap items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200">
         <IoFlame className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -69,10 +83,13 @@ export function BoostQuota({ data, t }: { data: MyBoosts | null; t: (key: string
     );
   }
   return (
-    <p className="mb-4 flex items-center gap-2 text-sm text-muted">
-      <IoFlame className="h-4 w-4 shrink-0 text-amber-500" aria-hidden="true" />
-      {fill(t("boost.quota"), { left: data.remaining, limit: data.limit })}
-    </p>
+    <>
+      <p className="mb-4 flex items-center gap-2 text-sm text-muted">
+        <IoFlame className="h-4 w-4 shrink-0 text-amber-500" aria-hidden="true" />
+        {fill(t("boost.quota"), { left: data.remaining, limit: data.limit })}
+      </p>
+      {bonusLine}
+    </>
   );
 }
 
@@ -115,16 +132,16 @@ export function BoostControl({
 
   async function lift() {
     setError(null);
-    if (!data || data.limit === 0) {
+    if (!data || (data.limit === 0 && liftsLeft(data) === 0)) {
       router.push("/credits");
       return;
     }
-    if (data.remaining === 0) {
+    if (liftsLeft(data) === 0) {
       setError(fill(t("boost.noneLeft"), { date: shortDateTime(data.resetsAt, locale) }));
       return;
     }
     const until = new Date(Math.min(Date.now() + BOOST_HOURS * HOUR_MS, startsAt!));
-    const question = `${t("boost.confirmTitle")}\n\n${fill(t("boost.confirm"), { title: event.title, until: shortDateTime(until, locale), left: data.remaining - 1 })}`;
+    const question = `${t("boost.confirmTitle")}\n\n${fill(t("boost.confirm"), { title: event.title, until: shortDateTime(until, locale), left: liftsLeft(data) - 1 })}`;
     if (!window.confirm(question)) return;
     setBusy(true);
     try {

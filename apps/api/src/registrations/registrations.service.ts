@@ -7,6 +7,7 @@ import { ApiException } from "../common/exceptions/api.exception";
 import { ForbiddenActionException, ResourceNotFoundException } from "../common/exceptions/common-exceptions";
 import { ACTIVE_REGISTRATION_STATUSES as ACTIVE_STATUSES, ATTENDANCE_REGISTRATION_STATUSES as ATTENDANCE_STATUSES } from "../common/constants/registration-active-statuses";
 import { NotificationsService } from "../notifications/notifications.service";
+import { FriendMatchService } from "../notifications/friend-match.service";
 import { AnalyticsService } from "../analytics/analytics.service";
 import { EventAccessService } from "../organizer/event-access.service";
 import type { CreateRegistrationDto, RegistrationAnswerDto } from "./dto/create-registration.dto";
@@ -34,6 +35,7 @@ export class RegistrationsService {
     private readonly notifications: NotificationsService,
     private readonly eventAccess: EventAccessService,
     private readonly analytics: AnalyticsService,
+    private readonly friendMatch: FriendMatchService,
   ) {}
 
   /**
@@ -161,7 +163,12 @@ export class RegistrationsService {
         payloadJson: { eventId, registrationId: registration.id },
       });
     }
-    void this.notifications.notifyFriendsOfRegistration(userId, eventId).catch(() => undefined);
+    // The match first, so a friend who wants the same event hears "It's a match!" instead of also "friend is going".
+    void this.friendMatch
+      .onInterest(userId, eventId)
+      .catch(() => undefined)
+      .then(() => this.notifications.notifyFriendsOfRegistration(userId, eventId))
+      .catch(() => undefined);
 
     return registration;
   }

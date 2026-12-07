@@ -147,6 +147,8 @@ model User {
   eventCollaborations      EventCollaborator[]
   platformSubscriptions    PlatformSubscription[]
   eventBoosts              EventBoost[]
+  friendMatchesA           FriendMatch[]            @relation("FriendMatchA")
+  friendMatchesB           FriendMatch[]            @relation("FriendMatchB")
   subscriptionGrantsGiven  PlatformSubscription[]   @relation("SubscriptionGrantedByAdmin")
   eventInvitationsSent     EventInvitation[]        @relation("EventInvitationInviter")
   eventInvitationsReceived EventInvitation[]        @relation("EventInvitationInvitee")
@@ -687,6 +689,7 @@ model Event {
   chatMessages       EventChatMessage[]
   analyticsEvents    EventAnalyticsEvent[]
   boosts             EventBoost[]
+  friendMatches      FriendMatch[]
   dailyStats         EventDailyStat[]
   referralSubmissions ReferralSubmission[]
 
@@ -864,6 +867,9 @@ model EventBoost {
 
   startsAt DateTime
   endsAt   DateTime
+  /// Paid for with a bonus lift (earned by inviting organizers: EVENT_BOOST.organizersPerBonus per lift) rather than the
+  /// plan's monthly allowance. Bonus lifts need no plan and never expire.
+  bonus    Boolean  @default(false)
 
   createdAt DateTime @default(now())
 
@@ -871,6 +877,25 @@ model EventBoost {
   @@index([eventId])
   @@index([userId, createdAt])
   @@map("event_boosts")
+}
+
+/// "Збіг з друзями": two friends both want the same event (saved it, pressed "Я піду" or registered). Each pair is told once
+/// per event; userAId < userBId so the pair has one row whoever acted last.
+model FriendMatch {
+  id      String @id @default(uuid()) @db.Uuid
+  eventId String @db.Uuid
+  event   Event  @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  userAId String @db.Uuid
+  userA   User   @relation("FriendMatchA", fields: [userAId], references: [id], onDelete: Cascade)
+  userBId String @db.Uuid
+  userB   User   @relation("FriendMatchB", fields: [userBId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@unique([eventId, userAId, userBId])
+  @@index([userAId])
+  @@index([userBId])
+  @@map("friend_matches")
 }
 
 model CreditPackage {
@@ -1286,6 +1311,7 @@ enum NotificationType {
   FRIEND_REQUEST
   FRIEND_ACCEPTED
   FRIEND_EVENT_REGISTERED
+  FRIEND_MATCH
   WAITLIST_SPOT_OPENED
   REVIEW_REQUEST
   CATEGORY_MERGED

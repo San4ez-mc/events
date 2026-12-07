@@ -14,7 +14,7 @@ function makeService(opts: { startsAt?: Date | null; registrations: { id: string
     $transaction: jest.fn().mockResolvedValue([]),
   };
   const eventAccess = { assertPermission: jest.fn().mockResolvedValue({ id: "e1", startsAt: opts.startsAt === undefined ? past : opts.startsAt }) };
-  const service = new RegistrationsService(prisma as never, {} as never, eventAccess as never, {} as never);
+  const service = new RegistrationsService(prisma as never, {} as never, eventAccess as never, {} as never, {} as never);
   return { service, prisma, update, upsert };
 }
 

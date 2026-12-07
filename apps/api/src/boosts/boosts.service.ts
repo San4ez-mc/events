@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { EVENT_BOOST, SUBSCRIPTION_TIERS } from "@kiro/config";
-import type { SubscriptionTier } from "@prisma/client";
+import type { Prisma, SubscriptionTier } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { ApiException } from "../common/exceptions/api.exception";
 import { ResourceNotFoundException } from "../common/exceptions/common-exceptions";
@@ -28,7 +28,20 @@ export interface MyBoosts {
   resetsAt: string;
   /** The latest lift of each event, newest first (current ones and those from the last 30 days). */
   boosts: BoostRow[];
+  /** Bonus lifts for inviting organizers: one per EVENT_BOOST.organizersPerBonus invited people who published an event. */
+  bonus: {
+    /** Invited people who published at least one event. */
+    invitedOrganizers: number;
+    earned: number;
+    used: number;
+    left: number;
+    /** How many more such people bring the next bonus lift. */
+    toNext: number;
+  };
 }
+
+/** Invited people who count towards bonus lifts: they published a real (non-test) event. */
+const ORGANIZER_EVENTS = { some: { status: { in: ["PUBLISHED", "COMPLETED"] }, isTest: false } } satisfies Prisma.EventListRelationFilter;
 
 /** Whether an event is (or belongs to a recurring series that is) in the TOP right now. */
 export function isBoosted(event: { id: string; seriesId: string | null }, keys: Set<string>): boolean {
@@ -48,7 +61,13 @@ export class BoostsService {
     const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { subscriptionTier: true, subscriptionExpiresAt: true } });
     const tier = currentTier(user, now);
     const limit = tier ? SUBSCRIPTION_TIERS[tier].monthlyBoosts : 0;
-    const used = await this.prisma.eventBoost.count({ where: { userId, createdAt: { gte: startOfKyivMonth(now) } } });
+    const [used, invitedOrganizers, bonusUsed] = await Promise.all([
+      this.prisma.eventBoost.count({ where: { userId, bonus: false, createdAt: { gte: startOfKyivMonth(now) } } }),
+      this.prisma.user.count({ where: { referredById: userId, events: ORGANIZER_EVENTS } }),
+      this.prisma.eventBoost.count({ where: { userId, bonus: true } }),
+    ]);
+    const per = EVENT_BOOST.organizersPerBonus;
+    const earned = Math.floor(invitedOrganizers / per);
 
     const rows = await this.prisma.eventBoost.findMany({
       where: { userId, endsAt: { gte: new Date(now.getTime() - 30 * 24 * HOUR_MS) } },
@@ -83,6 +102,7 @@ export class BoostsService {
         peopleSeen: Number(stats[i]?.[0]?.seen ?? 0),
         peopleOpened: Number(stats[i]?.[0]?.opened ?? 0),
       })),
+      bonus: { invitedOrganizers, earned, used: bonusUsed, left: Math.max(0, earned - bonusUsed), toNext: per - (invitedOrganizers % per) },
     };
   }
 
@@ -102,18 +122,29 @@ export class BoostsService {
 
     const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { subscriptionTier: true, subscriptionExpiresAt: true } });
     const tier = currentTier(user, now);
-    if (!tier) throw new ApiException("SUBSCRIPTION_REQUIRED", "Lifting to the TOP comes with a paid plan", 403);
-    const limit = SUBSCRIPTION_TIERS[tier].monthlyBoosts;
+    const limit = tier ? SUBSCRIPTION_TIERS[tier].monthlyBoosts : 0;
 
     await this.prisma.$transaction(async (tx) => {
       // One lift at a time per organizer, so two quick presses can't both pass the allowance check.
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`boost:${userId}`}))`;
       const active = await tx.eventBoost.findFirst({ where: { eventId, startsAt: { lte: now }, endsAt: { gt: now } }, select: { id: true } });
       if (active) throw new ApiException("EVENT_ALREADY_BOOSTED", "This event is already in the TOP", 409);
-      const used = await tx.eventBoost.count({ where: { userId, createdAt: { gte: startOfKyivMonth(now) } } });
-      if (used >= limit) throw new ApiException("BOOST_LIMIT_REACHED", "No lifts left this month", 403);
+      // The plan's monthly lifts go first; bonus lifts (for invited organizers) keep for later and need no plan.
+      const used = await tx.eventBoost.count({ where: { userId, bonus: false, createdAt: { gte: startOfKyivMonth(now) } } });
+      let bonus = false;
+      if (used >= limit) {
+        const [invitedOrganizers, bonusUsed] = await Promise.all([
+          tx.user.count({ where: { referredById: userId, events: ORGANIZER_EVENTS } }),
+          tx.eventBoost.count({ where: { userId, bonus: true } }),
+        ]);
+        if (Math.floor(invitedOrganizers / EVENT_BOOST.organizersPerBonus) <= bonusUsed) {
+          if (!tier) throw new ApiException("SUBSCRIPTION_REQUIRED", "Lifting to the TOP comes with a paid plan", 403);
+          throw new ApiException("BOOST_LIMIT_REACHED", "No lifts left this month", 403);
+        }
+        bonus = true;
+      }
       const endsAt = new Date(Math.min(now.getTime() + EVENT_BOOST.hours * HOUR_MS, event.startsAt!.getTime()));
-      await tx.eventBoost.create({ data: { eventId, userId, startsAt: now, endsAt, createdAt: now } });
+      await tx.eventBoost.create({ data: { eventId, userId, startsAt: now, endsAt, bonus, createdAt: now } });
     });
 
     return this.getMine(userId, now);

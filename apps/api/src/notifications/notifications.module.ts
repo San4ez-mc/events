@@ -9,10 +9,11 @@ import { EventRemindersController } from "./event-reminders.controller";
 import { EventRemindersService } from "./event-reminders.service";
 import { CityAlertsController } from "./city-alerts.controller";
 import { CityAlertsService } from "./city-alerts.service";
+import { FriendMatchService } from "./friend-match.service";
 
 @Module({
   controllers: [NotificationsController, EventRemindersController, CityAlertsController],
-  providers: [NotificationsService, ExpoPushService, WebPushService, EventLifecycleScheduler, EngagementScheduler, EventRemindersService, CityAlertsService],
-  exports: [NotificationsService, CityAlertsService],
+  providers: [NotificationsService, ExpoPushService, WebPushService, EventLifecycleScheduler, EngagementScheduler, EventRemindersService, CityAlertsService, FriendMatchService],
+  exports: [NotificationsService, CityAlertsService, FriendMatchService],
 })
 export class NotificationsModule {}

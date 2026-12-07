@@ -5,6 +5,7 @@ import { IoCheckmark, IoCopyOutline, IoPersonAdd, IoShareSocialOutline } from "r
 import { useTranslations } from "@/lib/locale-context";
 import { formatDateTime } from "@/lib/format";
 import { getAccessToken } from "@/lib/api-client";
+import type { MyBoosts } from "@/components/boost-control";
 
 interface Action {
   at: string;
@@ -29,11 +30,14 @@ export function InviteCard() {
   const [data, setData] = useState<MyInvites | null>(null);
   const [copied, setCopied] = useState(false);
   const [open, setOpen] = useState<Kind | null>(null);
+  const [bonus, setBonus] = useState<MyBoosts["bonus"] | null>(null);
 
   useEffect(() => {
     (async () => {
       const res = await fetch("/api/v1/users/me/invites", { headers: { Authorization: `Bearer ${getAccessToken() ?? ""}` } }).catch(() => null);
       if (res?.ok) setData((await res.json()) as MyInvites);
+      const boosts = await fetch("/api/v1/boosts/mine", { headers: { Authorization: `Bearer ${getAccessToken() ?? ""}` } }).catch(() => null);
+      if (boosts?.ok) setBonus(((await boosts.json()) as MyBoosts).bonus ?? null);
     })();
   }, []);
 
@@ -143,6 +147,13 @@ export function InviteCard() {
       {data.invited.length > 0 && (
         <p className="text-sm">{t("admin.invites.joinedNames").replace("{names}", data.invited.map((p) => p.name).join(", "))}</p>
       )}
+      {bonus && (
+        <p className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200">
+          {bonus.left > 0 && <span className="mb-1 block font-bold">{t("boost.bonusHave").replace("{n}", String(bonus.left))}</span>}
+          {t("boost.bonusHint").replace("{n}", String(bonus.toNext))}
+        </p>
+      )}
+      <p className="text-xs text-muted">{t("plans.matchHint")}</p>
       {open ? (
         <div className="flex flex-col gap-1.5 border-t border-border pt-3">
           <h3 className="text-sm font-bold">{listTitle[open]}</h3>

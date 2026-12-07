@@ -201,7 +201,7 @@ export class NotificationsService {
       where: { status: "ACCEPTED", OR: [{ requesterId: userId }, { addresseeId: userId }] },
       select: { requesterId: true, addresseeId: true },
     });
-    const friendIds = friendships.map((f) => (f.requesterId === userId ? f.addresseeId : f.requesterId));
+    const friendIds = await this.withoutMatched(userId, eventId, friendships.map((f) => (f.requesterId === userId ? f.addresseeId : f.requesterId)));
     if (friendIds.length === 0) return;
 
     const recipients = await this.prisma.userPreferences.findMany({
@@ -234,7 +234,7 @@ export class NotificationsService {
       where: { status: "ACCEPTED", OR: [{ requesterId: userId }, { addresseeId: userId }] },
       select: { requesterId: true, addresseeId: true },
     });
-    const friendIds = friendships.map((f) => (f.requesterId === userId ? f.addresseeId : f.requesterId));
+    const friendIds = await this.withoutMatched(userId, eventId, friendships.map((f) => (f.requesterId === userId ? f.addresseeId : f.requesterId)));
     if (friendIds.length === 0) return;
     const recipients = await this.prisma.userPreferences.findMany({
       where: { userId: { in: friendIds }, allowFriendActivityNotifications: true },
@@ -252,6 +252,17 @@ export class NotificationsService {
         }).catch(() => undefined),
       ),
     );
+  }
+
+  /** Friends already told "It's a match!" about this event with this person don't also get "friend is going". */
+  private async withoutMatched(userId: string, eventId: string, friendIds: string[]): Promise<string[]> {
+    if (friendIds.length === 0) return friendIds;
+    const matches = await this.prisma.friendMatch.findMany({
+      where: { eventId, OR: [{ userAId: userId }, { userBId: userId }] },
+      select: { userAId: true, userBId: true },
+    });
+    const matched = new Set(matches.map((m) => (m.userAId === userId ? m.userBId : m.userAId)));
+    return friendIds.filter((id) => !matched.has(id));
   }
 
   /** UX §7/preferences-style opt-out (`allowPush`) is checked here, not by callers. */

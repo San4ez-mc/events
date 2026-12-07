@@ -70,8 +70,10 @@ export const SUBSCRIPTION_TIERS = {
  * "Підняти в ТОП" (a paid-plan perk, `monthlyBoosts` per calendar month in Kyiv, unused ones don't carry over):
  * a lifted event stays in the TOP for `hours`, never past its own start, and the feed serves TOP events as every
  * `feedEvery`-th card (1st, 4th, 7th...) while there are any for the viewer's city and filters.
+ * Every `organizersPerBonus` people someone invited who publish an event earn them one bonus lift: no plan needed, never expires.
  */
 export const EVENT_BOOST = {
   hours: 72,
   feedEvery: 3,
+  organizersPerBonus: 3,
 } as const;

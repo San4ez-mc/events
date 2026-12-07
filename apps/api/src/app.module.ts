@@ -47,6 +47,7 @@ import { ReviewsModule } from "./reviews/reviews.module";
 import { PaymentsModule } from "./payments/payments.module";
 import { PlatformSubscriptionsModule } from "./platform-subscriptions/platform-subscriptions.module";
 import { BoostsModule } from "./boosts/boosts.module";
+import { PlansModule } from "./plans/plans.module";
 import { AuditModule } from "./audit/audit.module";
 import { ReportsModule } from "./reports/reports.module";
 import { ReferralsModule } from "./referrals/referrals.module";
@@ -114,6 +115,7 @@ import { IntegrationsModule } from "./integrations/integrations.module";
     PaymentsModule,
     PlatformSubscriptionsModule,
     BoostsModule,
+    PlansModule,
     AuditModule,
     ReportsModule,
     ReferralsModule,

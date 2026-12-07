@@ -14,6 +14,13 @@ export interface MyBoosts {
   remaining: number;
   resetsAt: string;
   boosts: { eventId: string; startsAt: string; endsAt: string; active: boolean; peopleSeen: number; peopleOpened: number }[];
+  /** Bonus lifts for invited organizers (absent from an API that predates them). */
+  bonus?: { invitedOrganizers: number; earned: number; used: number; left: number; toNext: number };
+}
+
+/** Lifts that can be used right now: what is left of the plan this month plus bonus lifts. */
+export function liftsLeft(data: MyBoosts): number {
+  return data.remaining + (data.bonus?.left ?? 0);
 }
 
 const BOOST_HOURS = 72;
@@ -60,7 +67,15 @@ export function timeLeft(endsAt: string, t: (key: string) => string, now = Date.
 export function BoostQuota({ data, t }: { data: MyBoosts | null; t: (key: string) => string }) {
   const { styles } = useThemedStyles(makeStyles);
   if (!data) return null;
+  const bonusLine =
+    (data.bonus?.left ?? 0) > 0 ? (
+      <View style={styles.quota}>
+        <Ionicons name="flame" size={16} color={GOLD} />
+        <Text style={[styles.quotaText, { color: GOLD, fontWeight: "800" }]}>{fill(t("boost.bonusLeft"), { n: data.bonus!.left })}</Text>
+      </View>
+    ) : null;
   if (data.limit === 0) {
+    if (bonusLine) return bonusLine;
     return (
       <Pressable style={styles.noPlan} onPress={() => router.push("/subscription")}>
         <Ionicons name="flame" size={16} color={GOLD_TEXT} />
@@ -71,9 +86,12 @@ export function BoostQuota({ data, t }: { data: MyBoosts | null; t: (key: string
     );
   }
   return (
-    <View style={styles.quota}>
-      <Ionicons name="flame" size={16} color={GOLD} />
-      <Text style={styles.quotaText}>{fill(t("boost.quota"), { left: data.remaining, limit: data.limit })}</Text>
+    <View>
+      <View style={styles.quota}>
+        <Ionicons name="flame" size={16} color={GOLD} />
+        <Text style={styles.quotaText}>{fill(t("boost.quota"), { left: data.remaining, limit: data.limit })}</Text>
+      </View>
+      {bonusLine}
     </View>
   );
 }
@@ -121,16 +139,16 @@ export function BoostControl({ event, data, onChange, t }: { event: EventCard; d
   }
 
   function lift() {
-    if (!data || data.limit === 0) {
+    if (!data || (data.limit === 0 && liftsLeft(data) === 0)) {
       router.push("/subscription");
       return;
     }
-    if (data.remaining === 0) {
+    if (liftsLeft(data) === 0) {
       Alert.alert(fill(t("boost.noneLeft"), { date: shortDateTime(data.resetsAt) }));
       return;
     }
     const until = new Date(Math.min(Date.now() + BOOST_HOURS * HOUR_MS, startsAt!));
-    Alert.alert(t("boost.confirmTitle"), fill(t("boost.confirm"), { title: event.title, until: shortDateTime(until), left: data.remaining - 1 }), [
+    Alert.alert(t("boost.confirmTitle"), fill(t("boost.confirm"), { title: event.title, until: shortDateTime(until), left: liftsLeft(data) - 1 }), [
       { text: t("boost.cancel"), style: "cancel" },
       { text: t("boost.lift"), onPress: () => void send() },
     ]);

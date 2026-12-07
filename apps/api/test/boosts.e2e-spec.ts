@@ -28,6 +28,11 @@ describe("Boosts (e2e)", () => {
   });
 
   afterAll(async () => {
+    await prisma.friendMatch.deleteMany({ where: { event: { owner: { email: { startsWith: testEmailPrefix } } } } });
+    await prisma.notification.deleteMany({ where: { user: { email: { startsWith: testEmailPrefix } } } });
+    await prisma.savedEvent.deleteMany({ where: { user: { email: { startsWith: testEmailPrefix } } } });
+    await prisma.friendship.deleteMany({ where: { requester: { email: { startsWith: testEmailPrefix } } } });
+    await prisma.user.updateMany({ where: { email: { startsWith: testEmailPrefix } }, data: { referredById: null } });
     await prisma.eventBoost.deleteMany({ where: { user: { email: { startsWith: testEmailPrefix } } } });
     await prisma.listingCreditLedger.deleteMany({ where: { user: { email: { startsWith: testEmailPrefix } } } });
     await prisma.event.deleteMany({ where: { owner: { email: { startsWith: testEmailPrefix } } } });
@@ -123,7 +128,10 @@ describe("Boosts (e2e)", () => {
     expect(second.body.error.code).toBe("BOOST_LIMIT_REACHED");
 
     const feed = await request(app.getHttpServer()).get("/api/v1/discovery").query({ cityIds: kyivCityId }).expect(200);
-    expect(feed.body.items[0]).toMatchObject({ id: lifted, isTop: true });
+    // In a TOP slot (1st, 4th, 7th...; other TOP events in the database may take turns with it).
+    const at = feed.body.items.findIndex((e: { id: string }) => e.id === lifted);
+    expect(at % 3).toBe(0);
+    expect(feed.body.items[at]).toMatchObject({ id: lifted, isTop: true });
     expect(feed.body.items.find((e: { id: string }) => e.id === other)?.isTop).toBe(false);
 
     const search = await request(app.getHttpServer()).get("/api/v1/search").query({ q: title }).expect(200);
@@ -143,7 +151,9 @@ describe("Boosts (e2e)", () => {
     const seen = kyivFeed.body.items.find((e: { id: string }) => e.id === lvivEvent);
     if (seen) expect(seen.isTop).toBe(false);
     const lvivFeed = await request(app.getHttpServer()).get("/api/v1/discovery").query({ cityIds: lvivCityId }).expect(200);
-    expect(lvivFeed.body.items[0]).toMatchObject({ id: lvivEvent, isTop: true });
+    const lvivAt = lvivFeed.body.items.findIndex((e: { id: string }) => e.id === lvivEvent);
+    expect(lvivAt % 3).toBe(0);
+    expect(lvivFeed.body.items[lvivAt]).toMatchObject({ id: lvivEvent, isTop: true });
   });
 
   it("only the owner can lift an event", async () => {
@@ -152,5 +162,69 @@ describe("Boosts (e2e)", () => {
     const stranger = await registerUser();
     await prisma.user.update({ where: { id: stranger.userId }, data: { subscriptionTier: "PRO", subscriptionExpiresAt: null } });
     await request(app.getHttpServer()).post(`/api/v1/boosts/${eventId}`).set("Authorization", `Bearer ${stranger.token}`).expect(404);
+  });
+
+  it("three invited organizers earn a bonus lift that needs no plan", async () => {
+    const inviter = await registerUser();
+    const event = await createPublishedEvent(inviter.token);
+    const before = await request(app.getHttpServer()).get("/api/v1/boosts/mine").set("Authorization", `Bearer ${inviter.token}`).expect(200);
+    expect(before.body.bonus).toMatchObject({ invitedOrganizers: 0, earned: 0, left: 0, toNext: 3 });
+
+    for (let i = 0; i < 3; i++) {
+      const invited = await registerUser();
+      await prisma.user.update({ where: { id: invited.userId }, data: { referredById: inviter.userId } });
+      await createPublishedEvent(invited.token);
+    }
+    const mine = await request(app.getHttpServer()).get("/api/v1/boosts/mine").set("Authorization", `Bearer ${inviter.token}`).expect(200);
+    expect(mine.body).toMatchObject({ tier: null, limit: 0, bonus: { invitedOrganizers: 3, earned: 1, left: 1, toNext: 3 } });
+
+    const lifted = await request(app.getHttpServer()).post(`/api/v1/boosts/${event}`).set("Authorization", `Bearer ${inviter.token}`).expect(201);
+    expect(lifted.body.bonus).toMatchObject({ used: 1, left: 0 });
+    expect(lifted.body.used).toBe(0);
+    const other = await createPublishedEvent(inviter.token);
+    const res = await request(app.getHttpServer()).post(`/api/v1/boosts/${other}`).set("Authorization", `Bearer ${inviter.token}`).expect(403);
+    expect(res.body.error.code).toBe("SUBSCRIPTION_REQUIRED");
+  });
+
+  it("two friends who both save an event are told once that it's a match", async () => {
+    const organizer = await registerUser();
+    const eventId = await createPublishedEvent(organizer.token, { title: "Match night" });
+    const a = await registerUser();
+    const b = await registerUser();
+    await prisma.friendship.create({ data: { requesterId: a.userId, addresseeId: b.userId, status: "ACCEPTED" } });
+
+    await request(app.getHttpServer()).post(`/api/v1/discovery/${eventId}/save`).set("Authorization", `Bearer ${a.token}`).expect(204);
+    await request(app.getHttpServer()).post(`/api/v1/discovery/${eventId}/save`).set("Authorization", `Bearer ${b.token}`).expect(204);
+    const matchesFor = async (userId: string) => {
+      for (let i = 0; i < 20; i++) {
+        const rows = await prisma.notification.findMany({ where: { userId, type: "FRIEND_MATCH" } });
+        if (rows.length > 0) return rows;
+        await new Promise((r) => setTimeout(r, 100));
+      }
+      return [];
+    };
+    const forA = await matchesFor(a.userId);
+    const forB = await matchesFor(b.userId);
+    expect(forA).toHaveLength(1);
+    expect(forB).toHaveLength(1);
+    expect(forA[0]!.body).toContain("Match night");
+    expect(forA[0]!.payloadJson).toMatchObject({ eventId, friendId: b.userId });
+
+    // Saving again (or pressing "Я піду" afterwards) does not repeat it.
+    await request(app.getHttpServer()).post(`/api/v1/discovery/${eventId}/save`).set("Authorization", `Bearer ${b.token}`).expect(204);
+    await new Promise((r) => setTimeout(r, 500));
+    expect(await prisma.notification.count({ where: { userId: a.userId, type: "FRIEND_MATCH" } })).toBe(1);
+  });
+
+  it("draws the plans story image for someone with plans, and says so when there are none", async () => {
+    const organizer = await registerUser();
+    const eventId = await createPublishedEvent(organizer.token, { title: "Plans fixture" });
+    const viewer = await registerUser();
+    const none = await request(app.getHttpServer()).get("/api/v1/plans/image").set("Authorization", `Bearer ${viewer.token}`).expect(400);
+    expect(none.body.error.code).toBe("NO_PLANS");
+    await request(app.getHttpServer()).post(`/api/v1/discovery/${eventId}/save`).set("Authorization", `Bearer ${viewer.token}`).expect(204);
+    const image = await request(app.getHttpServer()).get("/api/v1/plans/image").set("Authorization", `Bearer ${viewer.token}`).expect(200);
+    expect(image.headers["content-type"]).toContain("image/jpeg");
+    expect(image.body.length).toBeGreaterThan(10_000);
   });
 });

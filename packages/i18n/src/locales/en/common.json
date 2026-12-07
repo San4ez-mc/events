@@ -1093,6 +1093,7 @@
         "EVENT_REPORT_REQUEST": "Event wrap-up",
         "ORGANIZER_NEW_EVENT": "New event from organizer",
         "FRIEND_EVENT_REGISTERED": "Friend is going",
+        "FRIEND_MATCH": "Friend match",
         "ACCOUNT_REMINDER": "Confirm your email"
       }
     }
@@ -1245,7 +1246,16 @@
     "days": "{n} d",
     "hours": "{n} h",
     "minutes": "{n} min",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "bonusLeft": "Bonus lifts: {n}",
+    "bonusHint": "Every 3 organizers you invite who publish an event earn you 1 lift to the TOP, even without a plan. {n} more for the next one.",
+    "bonusHave": "You have bonus lifts to the TOP: {n}. Use them in “My events”."
+  },
+  "plans": {
+    "share": "Share my plans",
+    "hint": "A story picture: where you're going soon, with your link to Kiro.",
+    "saved": "Picture saved. Add it to your story.",
+    "matchHint": "Invite friends to Kiro: when you both save the same event, we'll tell you both, so you have someone to go with."
   },
   "errors": {
     "FILE_TOO_LARGE": "That file is too large",
@@ -1277,6 +1287,7 @@
     "BOOST_LIMIT_REACHED": "No lifts to the TOP left this month",
     "EVENT_NOT_BOOSTABLE": "Only a published public event that hasn't started yet can be lifted to the TOP",
     "EVENT_ALREADY_BOOSTED": "This event is already in the TOP",
+    "NO_PLANS": "Save or register for an event first, then there will be something to share",
     "EVENT_REQUIRES_MODERATION": "This event needs moderation before publishing",
     "PAYMENT_REQUIRED": "Payment required",
     "AGE_RESTRICTED": "This event is not available for your age",

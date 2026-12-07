@@ -5,6 +5,7 @@ import { API_URL, getAccessToken } from "../../lib/api-client";
 import { useTranslations } from "../../lib/locale-context";
 import { formatShortDateTime } from "../../lib/format";
 import { radius, spacing, type Palette, useThemedStyles } from "../../lib/theme";
+import type { MyBoosts } from "../event/BoostControl";
 
 interface Action {
   at: string;
@@ -29,11 +30,17 @@ export function InviteCard() {
   const { t } = useTranslations();
   const [data, setData] = useState<MyInvites | null>(null);
   const [open, setOpen] = useState<Kind | null>(null);
+  const [bonus, setBonus] = useState<MyBoosts["bonus"] | null>(null);
 
   useEffect(() => {
+    const headers = { Authorization: `Bearer ${getAccessToken() ?? ""}` };
     void (async () => {
-      const res = await fetch(`${API_URL}/api/v1/users/me/invites`, { headers: { Authorization: `Bearer ${getAccessToken() ?? ""}` } }).catch(() => null);
+      const res = await fetch(`${API_URL}/api/v1/users/me/invites`, { headers }).catch(() => null);
       if (res?.ok) setData((await res.json()) as MyInvites);
+    })();
+    void (async () => {
+      const res = await fetch(`${API_URL}/api/v1/boosts/mine`, { headers }).catch(() => null);
+      if (res?.ok) setBonus(((await res.json()) as MyBoosts).bonus ?? null);
     })();
   }, []);
 
@@ -120,6 +127,16 @@ export function InviteCard() {
       {data.invited.length > 0 ? (
         <Text style={styles.names}>{t("admin.invites.joinedNames").replace("{names}", data.invited.map((p) => p.name).join(", "))}</Text>
       ) : null}
+      {bonus ? (
+        <View style={styles.bonus}>
+          <Ionicons name="flame" size={16} color="#fbbf24" />
+          <Text style={[styles.names, { flex: 1 }]}>
+            {bonus.left > 0 ? `${t("boost.bonusHave").replace("{n}", String(bonus.left))} ` : ""}
+            {t("boost.bonusHint").replace("{n}", String(bonus.toNext))}
+          </Text>
+        </View>
+      ) : null}
+      <Text style={styles.muted}>{t("plans.matchHint")}</Text>
       {open ? (
         <View style={styles.list}>
           <Text style={styles.listTitle}>{listTitle[open]}</Text>
@@ -140,6 +157,7 @@ const makeStyles = (colors: Palette) =>
     title: { color: colors.foreground, fontSize: 15, fontWeight: "700" },
     muted: { color: colors.muted, fontSize: 12 },
     names: { color: colors.foreground, fontSize: 13 },
+    bonus: { flexDirection: "row", alignItems: "flex-start", gap: 8, borderRadius: radius.md, borderWidth: 1, borderColor: "#fbbf24", backgroundColor: "rgba(251,191,36,0.12)", padding: spacing.sm },
     link: { color: colors.foreground, fontSize: 14, fontWeight: "600", backgroundColor: colors.background, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
     buttons: { flexDirection: "row", gap: spacing.sm },
     button: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: spacing.sm + 2, borderRadius: radius.md },
