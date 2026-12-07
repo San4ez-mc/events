@@ -25,6 +25,8 @@ interface InviterRow {
   organizers: number;
   payers: number;
   paidAmount: number;
+  /** Everyone who signed up through this link (the overview already sends them, names shown under the numbers). */
+  people: { id: string; name: string }[];
 }
 interface Overview {
   inviters: InviterRow[];
@@ -169,6 +171,9 @@ export function InvitesPanel() {
             {counter(row, "organizers", row.organizers, t("admin.invites.organizerBadge"))}
             {counter(row, "payers", row.payers, t("admin.invites.payers"))}
           </View>
+          {row.people.length > 0 ? (
+            <Text style={styles.names}>{t("admin.invites.joinedNames").replace("{names}", row.people.map((p) => p.name).join(", "))}</Text>
+          ) : null}
           {row.payers > 0 ? <Text style={[styles.total, { color: colors.success }]}>{t("admin.invites.paidAmount").replace("{amount}", money(row.paidAmount))}</Text> : null}
           {open?.id === row.inviter.id && (
             <View style={styles.list}>
@@ -186,6 +191,7 @@ const makeStyles = (colors: Palette) =>
   StyleSheet.create({
     heading: { color: colors.foreground, fontSize: 16, fontWeight: "800", marginTop: spacing.lg },
     muted: { color: colors.muted, fontSize: 12 },
+    names: { color: colors.foreground, fontSize: 13 },
     error: { color: colors.danger, fontSize: 13 },
     total: { color: colors.foreground, fontSize: 13, fontWeight: "600" },
     card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.md, gap: spacing.xs },

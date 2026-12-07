@@ -202,6 +202,9 @@ export default function AdminInvitesPage() {
                   {counter(row, "organizers", row.organizers, t("admin.invites.organizerBadge"))}
                   {counter(row, "payers", row.payers, t("admin.invites.payers"))}
                 </div>
+                {row.people.length > 0 && (
+                  <p className="text-sm">{t("admin.invites.joinedNames").replace("{names}", row.people.map((p) => p.name).join(", "))}</p>
+                )}
                 {row.payers > 0 && <p className="text-sm font-semibold text-emerald-600">{t("admin.invites.paidAmount").replace("{amount}", money(row.paidAmount))}</p>}
                 {open?.id === row.inviter.id && (
                   <div className="flex flex-col gap-2 border-t border-border pt-3">

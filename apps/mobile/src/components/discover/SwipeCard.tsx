@@ -89,7 +89,7 @@ export function SwipeCard({
   return (
     <Animated.View
       {...(isTop ? panResponder.panHandlers : {})}
-      style={[styles.card, isTop && { transform: [...pan.getTranslateTransform(), { rotate }] }]}
+      style={[styles.card, event.isTop && styles.cardTop, isTop && { transform: [...pan.getTranslateTransform(), { rotate }] }]}
     >
       <Pressable style={StyleSheet.absoluteFill} onPress={() => onOpenRef.current()} disabled={!isTop}>
         {cover ? (
@@ -109,6 +109,12 @@ export function SwipeCard({
 
         <View style={[styles.info, { bottom: bottomInset }]} pointerEvents="none">
           <View style={styles.chips}>
+            {event.isTop && (
+              <View style={[styles.chip, styles.chipTop]}>
+                <Ionicons name="flame" size={13} color="#451a03" />
+                <Text style={[styles.chipText, { color: "#451a03" }]}>{t("boost.badge")}</Text>
+              </View>
+            )}
             {event.isTest && (
               <View style={[styles.chip, styles.chipTest]}>
                 <Text style={styles.chipText}>{t("events.testBadge")}</Text>
@@ -220,7 +226,10 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   topShade: { position: "absolute", top: 0, left: 0, right: 0, height: 140, backgroundColor: "rgba(0,0,0,0.35)" },
   bottomShade: { position: "absolute", bottom: 0, left: 0, right: 0, height: "48%", backgroundColor: "rgba(0,0,0,0.6)" },
   info: { position: "absolute", left: spacing.lg, right: spacing.lg, gap: 6 },
-  chips: { flexDirection: "row", gap: spacing.sm, marginBottom: 4 },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginBottom: 4 },
+  // TOP ("Підняти в ТОП"): a gold frame round the card and a gold first chip.
+  cardTop: { borderWidth: 3, borderColor: "#fbbf24" },
+  chipTop: { backgroundColor: "#fbbf24", flexDirection: "row", alignItems: "center", gap: 4 },
   chip: { backgroundColor: "rgba(255,255,255,0.18)", borderRadius: radius.full, paddingHorizontal: 12, paddingVertical: 4 },
   chipFree: { backgroundColor: "rgba(16,185,129,0.9)" },
   chipTest: { backgroundColor: "rgba(239,68,68,0.92)" },

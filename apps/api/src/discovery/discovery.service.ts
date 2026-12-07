@@ -1,13 +1,14 @@
 import { Injectable } from "@nestjs/common";
 import type { Prisma } from "@prisma/client";
-import { DISCOVERY_RANKING_WEIGHTS, PAGINATION } from "@kiro/config";
+import { DISCOVERY_RANKING_WEIGHTS, EVENT_BOOST, PAGINATION } from "@kiro/config";
 import { SYSTEM_SETTING_DEFAULTS, SystemSettingKey } from "@kiro/types";
 import type { CursorPage, CursorPageQuery } from "@kiro/types";
 import { PrismaService } from "../prisma/prisma.service";
 import { ResourceNotFoundException } from "../common/exceptions/common-exceptions";
 import { ApiException } from "../common/exceptions/api.exception";
 import { NotificationsService } from "../notifications/notifications.service";
-import { decodeScoredCursor, encodeScoredCursor, sliceAfterScoredCursor } from "../common/utils/scored-cursor";
+import { BoostsService, isBoosted } from "../boosts/boosts.service";
+import { decodeFeedCursor, encodeFeedCursor, rotationScore, takeFeedPage } from "./top-slots";
 import { ageOn } from "../common/utils/age";
 import { buildPublicEventWhere } from "../common/utils/public-event-filters";
 import { EVENT_CARD_INCLUDE, type EventCard } from "../common/utils/event-card-include";
@@ -38,12 +39,13 @@ export class DiscoveryService {
     private readonly socialProof: SocialProofService,
     private readonly analytics: AnalyticsService,
     private readonly notifications: NotificationsService,
+    private readonly boosts: BoostsService,
   ) {}
 
   /** §57/§58 — ranked, filtered, cursor-paginated discovery feed. */
-  async getFeed(userId: string | undefined, query: DiscoveryQueryDto): Promise<CursorPage<EventCard & { social: SocialProof }>> {
+  async getFeed(userId: string | undefined, query: DiscoveryQueryDto): Promise<CursorPage<EventCard & { social: SocialProof; isTop: boolean }>> {
     const limit = Math.min(query.limit ?? PAGINATION.defaultLimit, PAGINATION.maxLimit);
-    const cursor = query.cursor ? decodeScoredCursor(query.cursor) : null;
+    const cursor = query.cursor ? decodeFeedCursor(query.cursor) : null;
 
     const [excludedEventIds, preferences] = await Promise.all([
       this.getRecentlyPassedEventIds(userId),
@@ -77,27 +79,39 @@ export class DiscoveryService {
     // soonest occurrence. Non-recurring events (seriesId null) key on their own id so they never
     // collide with each other — Postgres DISTINCT would otherwise treat all those NULLs as equal.
     const deduped = this.dedupeSeriesOccurrences(inWindow);
-    const [signals, proOwnerIds] = await Promise.all([
+    const [signals, proOwnerIds, boostedKeys] = await Promise.all([
       this.loadRankingSignals(deduped.map((e) => e.id), userId),
       this.loadProOwnerIds(deduped.map((e) => e.ownerId)),
+      this.boosts.activeKeys(deduped, now),
     ]);
-    const scored = deduped
-      .filter((event) => !query.availableOnly || event.capacity == null || (signals.get(event.id)?.registered ?? 0) < event.capacity)
-      .map((event) => ({ ...event, score: this.scoreEvent(event, preferences, now, signals.get(event.id), proOwnerIds.has(event.ownerId)) }))
-      .sort((a, b) => (b.score !== a.score ? b.score - a.score : a.id.localeCompare(b.id)));
+    const available = deduped.filter((event) => !query.availableOnly || event.capacity == null || (signals.get(event.id)?.registered ?? 0) < event.capacity);
 
-    const sliced = sliceAfterScoredCursor(scored, cursor);
-    const hasMore = sliced.length > limit;
-    const page = hasMore ? sliced.slice(0, limit) : sliced;
-    const last = page[page.length - 1];
+    // TOP events go to the TOP slots only for viewers in their city (or anywhere, for online ones); elsewhere they rank as usual.
+    const viewerCityIds = query.cityIds?.length ? query.cityIds : preferences?.preferredCityId ? [preferences.preferredCityId] : null;
+    const topHere = (event: (typeof available)[number]) =>
+      isBoosted(event, boostedKeys) && (event.format === "ONLINE" || !viewerCityIds || (event.cityId != null && viewerCityIds.includes(event.cityId)));
+    // TOP events take turns at the first slots: the order changes every few hours, and differs per viewer.
+    const rotationSalt = `${Math.floor(now.getTime() / (3 * 60 * 60 * 1000))}:${userId ?? ""}`;
+    const byScore = (a: { score: number; id: string }, b: { score: number; id: string }) => (b.score !== a.score ? b.score - a.score : a.id.localeCompare(b.id));
+    const tops = available
+      .filter(topHere)
+      .map((event) => ({ ...event, score: rotationScore(event.id, rotationSalt) }))
+      .sort(byScore);
+    const rest = available
+      .filter((event) => !topHere(event))
+      .map((event) => ({ ...event, score: this.scoreEvent(event, preferences, now, signals.get(event.id), proOwnerIds.has(event.ownerId)) }))
+      .sort(byScore);
+
+    const result = takeFeedPage(tops, rest, cursor, limit, EVENT_BOOST.feedEvery);
+    const items = await this.socialProof.attach(
+      result.page.map(({ score: _score, ...event }) => event),
+      userId,
+    );
 
     return {
-      items: await this.socialProof.attach(
-        page.map(({ score: _score, ...event }) => event),
-        userId,
-      ),
-      nextCursor: hasMore && last ? encodeScoredCursor(last.score, last.id, now.getTime()) : null,
-      hasMore,
+      items,
+      nextCursor: result.hasMore ? encodeFeedCursor({ now: now.getTime(), served: result.served, top: result.top, rest: result.rest }) : null,
+      hasMore: result.hasMore,
     };
   }
 

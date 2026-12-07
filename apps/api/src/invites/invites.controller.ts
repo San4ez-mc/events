@@ -1,4 +1,6 @@
-import { Controller, Get, HttpCode, NotFoundException, Param, Post, Query } from "@nestjs/common";
+import { Controller, Get, HttpCode, NotFoundException, Param, Post, Query, Req } from "@nestjs/common";
+import type { Request } from "express";
+import { clientIp } from "../common/utils/client-ip";
 import { ApiTags } from "@nestjs/swagger";
 import { CurrentUser } from "../common/decorators/current-user.decorator";
 import { Public } from "../common/decorators/public.decorator";
@@ -23,8 +25,8 @@ export class InvitesController {
   @RateLimit(60)
   @Post("invites/click/:code")
   @HttpCode(204)
-  async click(@Param("code") code: string, @Query("kind") kind?: string, @Query("device") device?: string): Promise<void> {
-    await this.invites.registerClick(code, kind === "download" ? "download" : "visit", device);
+  async click(@Req() req: Request, @Param("code") code: string, @Query("kind") kind?: string, @Query("device") device?: string): Promise<void> {
+    await this.invites.registerClick(code, kind === "download" ? "download" : "visit", device, clientIp(req));
   }
 
   /** Admin: who invited whom. */

@@ -24,6 +24,10 @@ export interface EventCard {
   externalRegistrationUrl?: string | null;
   priceMax?: string | null;
   social?: SocialProof;
+  /** In the TOP ("Підняти в ТОП") in this feed / search result: gold frame and a "ТОП" badge. */
+  isTop?: boolean;
+  /** Present on the organizer's own events (GET /events/mine). */
+  visibility?: "PUBLIC" | "PRIVATE";
   id: string;
   slug: string;
   title: string;

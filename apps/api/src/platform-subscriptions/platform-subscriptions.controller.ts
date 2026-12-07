@@ -23,6 +23,7 @@ export class PlatformSubscriptionsController {
       tier,
       price: config.price,
       monthlyCredits: config.monthlyCredits,
+      monthlyBoosts: config.monthlyBoosts,
       currency: "UAH" as const,
     }));
   }

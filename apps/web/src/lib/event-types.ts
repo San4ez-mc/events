@@ -190,6 +190,8 @@ export interface EventCard extends EventSummary {
   registrationMode?: "INTERNAL" | "EXTERNAL";
   priceMax?: string | null;
   social?: SocialProof;
+  /** In the TOP ("Підняти в ТОП") in this feed / search result: gold frame and a "ТОП" badge. */
+  isTop?: boolean;
   category: { id: string; nameUk: string; nameEn: string } | null;
   additionalCategories?: { category: { id: string; nameUk: string; nameEn: string } }[];
   city: { id: string; nameUk: string; nameEn: string } | null;

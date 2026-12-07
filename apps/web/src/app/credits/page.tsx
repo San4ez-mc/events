@@ -22,6 +22,8 @@ interface TierInfo {
   tier: Tier;
   price: number;
   monthlyCredits: number;
+  /** Lifts to the TOP per month (absent from an API that predates the TOP). */
+  monthlyBoosts?: number;
   currency: string;
 }
 
@@ -103,8 +105,9 @@ export default function CreditsPage() {
     }
   }
 
-  function featuresFor(tier: Tier, monthlyCredits: number): string[] {
+  function featuresFor(tier: Tier, monthlyCredits: number, monthlyBoosts: number | undefined): string[] {
     const features = [`${monthlyCredits} ${pluralForm(monthlyCredits, locale, { one: t("credits.unit.one"), few: t("credits.unit.few"), many: t("credits.unit.many") })} ${t("pricing.feature.monthlySuffix")}`];
+    if (monthlyBoosts) features.push(t("pricing.feature.boosts").replace("{count}", String(monthlyBoosts)));
     if (tier === "PRO") {
       features.push(
         t("pricing.feature.coOrganizers"),
@@ -194,7 +197,7 @@ export default function CreditsPage() {
                   </p>
 
                   <ul className="mb-6 flex flex-1 flex-col gap-2 text-sm">
-                    {featuresFor(tier, info.monthlyCredits).map((feature) => (
+                    {featuresFor(tier, info.monthlyCredits, info.monthlyBoosts).map((feature) => (
                       <li key={feature} className="flex items-start gap-2">
                         <Check className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
                         <span>{feature}</span>

@@ -6,6 +6,7 @@ import type { SupportedLocale } from "@kiro/i18n";
 import type { EventCard } from "@/lib/event-types";
 import { paidPriceText } from "@/lib/format";
 import { formatCardDate } from "@/components/discover/event-card";
+import { TopBadge, rowFrame } from "@/components/top-badge";
 
 /** UX §9 — search is a plain list, not the swipe card. Card style matches the app's list rows. */
 export function EventResultRow({
@@ -31,7 +32,7 @@ export function EventResultRow({
   return (
     <Link
       href={`/events/${event.slug}?src=search`}
-      className="flex gap-3.5 rounded-[14px] border border-border bg-surface p-3 transition hover:border-[var(--accent-from)]/50"
+      className={`flex gap-3.5 rounded-[14px] border ${rowFrame(event.isTop)} bg-surface p-3 transition hover:border-[var(--accent-from)]/50`}
     >
       <div className="h-[88px] w-[66px] shrink-0 overflow-hidden rounded-[10px] bg-background">
         {cover && (
@@ -40,6 +41,7 @@ export function EventResultRow({
         )}
       </div>
       <div className="flex min-w-0 flex-1 flex-col justify-center gap-1">
+        {event.isTop && <TopBadge label={t("boost.badge")} />}
         <span className="line-clamp-2 text-[15px] font-semibold leading-snug">{event.title}</span>
         {when && (
           <span className="flex items-center gap-1.5 text-xs text-muted">

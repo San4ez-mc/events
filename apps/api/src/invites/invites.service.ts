@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import { randomInt } from "node:crypto";
+import { createHmac, randomInt } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import { SUBSCRIPTION_TIERS } from "@kiro/config";
 import type { EnvConfig } from "../config/env.validation";
@@ -81,6 +81,11 @@ export interface InvitesOverview {
   totals: { inviters: number; invited: number; organizers: number; payers: number; paidAmount: number };
 }
 
+/** How long after the link was opened a sign-up from the same IP address is still credited to it. */
+export const INVITE_IP_MATCH_HOURS = 6;
+/** IP hashes are only needed for that match; older ones are cleared. */
+const INVITE_IP_KEEP_HOURS = 48;
+
 const PUBLISHED_EVENTS = { status: { in: ["PUBLISHED", "COMPLETED"] }, isTest: false } satisfies Prisma.EventWhereInput;
 
 /** Personal invitation links ("/r/<code>") and who invited whom, so the owner knows who brings organizers in. */
@@ -133,16 +138,39 @@ export class InvitesService {
     return { code, link: this.linkFor(code), clicks: me?.referralClicks ?? 0, downloadClicks: me?.referralDownloadClicks ?? 0, total: invited.length, organizers: invited.filter((p) => p.isOrganizer).length, invited, visits, downloads };
   }
 
+  /** A keyed hash of an IP address: enough to recognise the same address again, useless for anything else. */
+  private hashIp(ip: string | undefined): string | null {
+    if (!ip) return null;
+    return createHmac("sha256", this.config.get("JWT_REFRESH_SECRET", { infer: true })).update(`invite-ip:${ip}`).digest("hex").slice(0, 40);
+  }
+
   /** The invitation link was opened: counts the click for the person it belongs to (unknown codes are ignored). */
-  async registerClick(rawCode: string, kind: "visit" | "download" = "visit", device?: string): Promise<void> {
+  async registerClick(rawCode: string, kind: "visit" | "download" = "visit", device?: string, ip?: string): Promise<void> {
     const code = normalizeInviteCode(rawCode);
     if (!code) return;
     const inviter = await this.prisma.user.findUnique({ where: { referralCode: code }, select: { id: true } });
     if (!inviter) return;
     await this.prisma.$transaction([
       this.prisma.user.update({ where: { id: inviter.id }, data: kind === "download" ? { referralDownloadClicks: { increment: 1 } } : { referralClicks: { increment: 1 } } }),
-      this.prisma.inviteEvent.create({ data: { inviterId: inviter.id, kind: kind === "download" ? "DOWNLOAD" : "VISIT", device: device && DEVICES.includes(device) ? device : "OTHER" } }),
+      this.prisma.inviteEvent.create({ data: { inviterId: inviter.id, kind: kind === "download" ? "DOWNLOAD" : "VISIT", device: device && DEVICES.includes(device) ? device : "OTHER", ipHash: this.hashIp(ip) } }),
+      this.prisma.inviteEvent.updateMany({ where: { ipHash: { not: null }, createdAt: { lt: new Date(Date.now() - INVITE_IP_KEEP_HOURS * 3600_000) } }, data: { ipHash: null } }),
     ]);
+  }
+
+  /**
+   * Who invited someone signing up without a code: the person whose link was opened last from the same IP address in
+   * the last few hours. Covers the code getting lost on the way (Google Play installs without a referrer, opening the
+   * site in Safari after an in-app browser). Only active people, never the newcomer themselves.
+   */
+  async inviterByIp(ip: string | undefined, excludeUserId?: string): Promise<string | null> {
+    const ipHash = this.hashIp(ip);
+    if (!ipHash) return null;
+    const hit = await this.prisma.inviteEvent.findFirst({
+      where: { ipHash, createdAt: { gte: new Date(Date.now() - INVITE_IP_MATCH_HOURS * 3600_000) }, inviter: { status: "ACTIVE" }, ...(excludeUserId ? { inviterId: { not: excludeUserId } } : {}) },
+      orderBy: { createdAt: "desc" },
+      select: { inviterId: true },
+    });
+    return hit?.inviterId ?? null;
   }
 
   /**

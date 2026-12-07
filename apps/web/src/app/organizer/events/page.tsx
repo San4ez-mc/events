@@ -8,6 +8,7 @@ import { useTranslations } from "@/lib/locale-context";
 import { api, getAccessToken } from "@/lib/api-client";
 import type { CursorPage, EventSummary } from "@/lib/event-types";
 import { Button } from "@/components/ui/button";
+import { BoostControl, BoostQuota, useMyBoosts } from "@/components/boost-control";
 
 const STATUS_LABELS: Record<string, { uk: string; en: string }> = {
   DRAFT: { uk: "Чернетка", en: "Draft" },
@@ -28,6 +29,7 @@ export default function OrganizerEventsPage() {
   const [error, setError] = useState(false);
   const [duplicatingId, setDuplicatingId] = useState<string | null>(null);
   const [deleteFailed, setDeleteFailed] = useState(false);
+  const boosts = useMyBoosts(!!user);
 
   /** A draft is deleted for good; any other event disappears from Kiro (registrants are told it was cancelled). Always confirmed first. */
   async function deleteDraft(event: EventSummary) {
@@ -119,6 +121,8 @@ export default function OrganizerEventsPage() {
         </div>
       )}
 
+      {!error && events !== null && events.some((e) => e.status === "PUBLISHED") && <BoostQuota data={boosts.data} t={t} />}
+
       {!error && events !== null && events.length > 0 && (
         <ul className="flex flex-col gap-3">
           {events.map((event) => (
@@ -155,6 +159,7 @@ export default function OrganizerEventsPage() {
                 </div>
               </Link>
               <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
+                <BoostControl event={event} data={boosts.data} onChange={boosts.setData} t={t} locale={locale} />
                 {event.status === "PUBLISHED" && (
                   <>
                     <Link

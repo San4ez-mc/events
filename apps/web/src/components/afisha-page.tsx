@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { TopBadge, rowFrame } from "@/components/top-badge";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
@@ -146,7 +147,7 @@ function AfishaRow({ event, locale, t }: { event: EventCard; locale: SupportedLo
   const place = event.format === "ONLINE" ? t("events.wizard.formatOnline") : event.city ? name(event.city, locale) : null;
   const price = event.priceType === "FREE" ? t("common.free") : event.priceType === "DONATION" ? t("common.donation") : paidPriceText(event, t);
   return (
-    <Link href={`/events/${event.slug}`} className="flex gap-3.5 rounded-[14px] border border-border bg-surface p-3 transition hover:border-[var(--accent-from)]/50">
+    <Link href={`/events/${event.slug}`} className={`flex gap-3.5 rounded-[14px] border ${rowFrame(event.isTop)} bg-surface p-3 transition hover:border-[var(--accent-from)]/50`}>
       <div className="h-[88px] w-[66px] shrink-0 overflow-hidden rounded-[10px] bg-background">
         {cover && (
           // eslint-disable-next-line @next/next/no-img-element -- external MinIO URLs
@@ -154,6 +155,7 @@ function AfishaRow({ event, locale, t }: { event: EventCard; locale: SupportedLo
         )}
       </div>
       <div className="flex min-w-0 flex-1 flex-col justify-center gap-1">
+        {event.isTop && <TopBadge label={t("boost.badge")} />}
         <span className="line-clamp-2 text-[15px] font-semibold leading-snug">{event.title}</span>
         {when && <span className="text-xs text-muted">{when}</span>}
         {place && <span className="truncate text-xs text-muted">{place}</span>}

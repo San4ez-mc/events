@@ -1,3 +1,4 @@
+import { clientIp } from "../common/utils/client-ip";
 import {
   Body,
   Controller,
@@ -47,7 +48,7 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const { user, tokens } = await this.authService.register(dto);
+    const { user, tokens } = await this.authService.register(dto, clientIp(req));
     return this.respondWithTokens(req, res, user, tokens);
   }
 
@@ -60,7 +61,7 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const { user, tokens } = await this.authService.loginWithGoogle(dto.idToken, dto.referralCode);
+    const { user, tokens } = await this.authService.loginWithGoogle(dto.idToken, dto.referralCode, clientIp(req));
     return this.respondWithTokens(req, res, user, tokens);
   }
 

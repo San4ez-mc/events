@@ -23,6 +23,8 @@ interface TierInfo {
   tier: Tier;
   price: number;
   monthlyCredits: number;
+  /** Lifts to the TOP per month (absent from an API that predates the TOP). */
+  monthlyBoosts?: number;
   currency: string;
 }
 interface MySubscription {
@@ -182,6 +184,7 @@ export default function SubscriptionScreen() {
 
             <View style={styles.features}>
               <FeatureRow icon="pricetag" text={`${info.monthlyCredits} ${t("pricing.feature.monthlyCredits")}`} colors={colors} />
+              {!!info.monthlyBoosts && <FeatureRow icon="flame" text={t("pricing.feature.boosts").replace("{count}", String(info.monthlyBoosts))} colors={colors} />}
               {isPro && (
                 <>
                   <FeatureRow icon="people" text={t("pricing.feature.coOrganizers")} colors={colors} />

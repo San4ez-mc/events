@@ -12,7 +12,7 @@ import { GoogleTokenVerifier } from "./google-token.verifier";
 import type { RegisterDto } from "./dto/register.dto";
 import type { LoginDto } from "./dto/login.dto";
 import { randomUUID } from "node:crypto";
-import { normalizeInviteCode } from "../invites/invites.service";
+import { InvitesService, normalizeInviteCode } from "../invites/invites.service";
 
 const EMAIL_VERIFICATION_TTL_MS = 24 * 60 * 60 * 1000; // 24h
 const PASSWORD_RESET_TTL_MS = 60 * 60 * 1000; // 1h
@@ -53,16 +53,17 @@ export class AuthService {
     private readonly googleTokenVerifier: GoogleTokenVerifier,
     private readonly flags: FeatureFlagsService,
     private readonly credits: CreditsService,
+    private readonly invites: InvitesService,
   ) {}
 
-  async register(dto: RegisterDto): Promise<{ user: SafeUser; tokens: AuthTokens }> {
+  async register(dto: RegisterDto, ip?: string): Promise<{ user: SafeUser; tokens: AuthTokens }> {
     const existing = await this.prisma.user.findUnique({ where: { email: dto.email } });
     if (existing) {
       throw new ApiException("EMAIL_ALREADY_REGISTERED", "This email is already registered", 409);
     }
 
     const passwordHash = await argon2.hash(dto.password, { type: argon2.argon2id });
-    const inviterId = await this.findInviter(dto.referralCode);
+    const inviterId = await this.findInviter(dto.referralCode, ip);
 
     const user = await this.prisma.user.create({
       data: {
@@ -112,15 +113,22 @@ export class AuthService {
    * created with an unusable random password (the user can set a real one via
    * "forgot password").
    */
+  /** The code sent with the sign-up; without one, an invitation link opened from the same IP address shortly before. */
+  private async findInviter(rawCode: string | undefined, ip?: string): Promise<string | null> {
+    const byCode = await this.findInviterByCode(rawCode);
+    if (byCode) return byCode;
+    return this.invites.inviterByIp(ip).catch(() => null);
+  }
+
   /** Who a personal invitation code belongs to; an unknown, malformed or blocked-account code is simply ignored. */
-  private async findInviter(rawCode: string | undefined): Promise<string | null> {
+  private async findInviterByCode(rawCode: string | undefined): Promise<string | null> {
     const code = normalizeInviteCode(rawCode);
     if (!code) return null;
     const inviter = await this.prisma.user.findUnique({ where: { referralCode: code }, select: { id: true, status: true } });
     return inviter && inviter.status === "ACTIVE" ? inviter.id : null;
   }
 
-  async loginWithGoogle(idToken: string, referralCode?: string): Promise<{ user: SafeUser; tokens: AuthTokens }> {
+  async loginWithGoogle(idToken: string, referralCode?: string, ip?: string): Promise<{ user: SafeUser; tokens: AuthTokens }> {
     await this.flags.assertEnabled("SOCIAL_LOGIN");
     const identity = await this.googleTokenVerifier.verify(idToken);
     if (!identity.emailVerified) {
@@ -134,7 +142,7 @@ export class AuthService {
 
     if (!user) {
       const passwordHash = await argon2.hash(randomUUID() + randomUUID(), { type: argon2.argon2id });
-      const inviterId = await this.findInviter(referralCode);
+      const inviterId = await this.findInviter(referralCode, ip);
       user = await this.prisma.user.create({
         data: {
           ...(inviterId ? { referredById: inviterId, referredAt: new Date() } : {}),

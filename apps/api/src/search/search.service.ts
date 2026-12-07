@@ -7,6 +7,7 @@ import { EVENT_CARD_INCLUDE, type EventCard } from "../common/utils/event-card-i
 import { SocialProofService, type SocialProof } from "../common/social-proof/social-proof.service";
 import { decodeScoredCursor, encodeScoredCursor, sliceAfterScoredCursor } from "../common/utils/scored-cursor";
 import { fixKeyboardLayout } from "../common/utils/keyboard-layout";
+import { BoostsService, isBoosted } from "../boosts/boosts.service";
 import type { SearchQueryDto } from "./dto/search-query.dto";
 
 /** Same safety valve as discovery — see DiscoveryService for rationale. */
@@ -22,6 +23,7 @@ export class SearchService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly socialProof: SocialProofService,
+    private readonly boosts: BoostsService,
   ) {}
 
   /**
@@ -32,7 +34,7 @@ export class SearchService {
    * feed's score+id cursor (see DiscoveryService / scored-cursor.ts) — here
    * "score" is trigram relevance instead of the rule-based feed score.
    */
-  async search(query: SearchQueryDto): Promise<CursorPage<EventCard & { social: SocialProof }>> {
+  async search(query: SearchQueryDto): Promise<CursorPage<EventCard & { social: SocialProof; isTop: boolean }>> {
     const page = await this.runSearch(query);
     if (page.items.length > 0 || query.cursor) return page;
     // Typed with the English keyboard layout by mistake ("nthyj" for «терно»): retry once as Ukrainian.
@@ -40,7 +42,7 @@ export class SearchService {
     return fixed ? this.runSearch({ ...query, q: fixed }) : page;
   }
 
-  private async runSearch(query: SearchQueryDto): Promise<CursorPage<EventCard & { social: SocialProof }>> {
+  private async runSearch(query: SearchQueryDto): Promise<CursorPage<EventCard & { social: SocialProof; isTop: boolean }>> {
     const limit = Math.min(query.limit ?? PAGINATION.defaultLimit, PAGINATION.maxLimit);
     const cursor = query.cursor ? decodeScoredCursor(query.cursor) : null;
     const now = new Date();
@@ -111,7 +113,13 @@ export class SearchService {
       LIMIT ${SEARCH_CANDIDATE_CAP}
     `;
 
-    const scored = ranked.map((row) => ({ id: row.id, score: Number(row.relevance) }));
+    // Events in the TOP ("Підняти в ТОП") come first among the matches: relevance is at most ~1, a lift adds 1.
+    const rankedSeries = await this.prisma.event.findMany({ where: { id: { in: ranked.map((r) => r.id) } }, select: { id: true, seriesId: true } });
+    const boostedKeys = await this.boosts.activeKeys(rankedSeries, now);
+    const topIds = new Set(rankedSeries.filter((e) => isBoosted(e, boostedKeys)).map((e) => e.id));
+    const scored = ranked
+      .map((row) => ({ id: row.id, score: Number(row.relevance) + (topIds.has(row.id) ? 1 : 0) }))
+      .sort((a, b) => (b.score !== a.score ? b.score - a.score : a.id.localeCompare(b.id)));
     const sliced = sliceAfterScoredCursor(scored, cursor);
     const hasMore = sliced.length > limit;
     const page = hasMore ? sliced.slice(0, limit) : sliced;
@@ -125,7 +133,7 @@ export class SearchService {
     const items = page.map((p) => eventById.get(p.id)).filter((e): e is EventCard => e != null);
 
     return {
-      items: await this.socialProof.attach(items, undefined),
+      items: (await this.socialProof.attach(items, undefined)).map((item) => ({ ...item, isTop: topIds.has(item.id) })),
       nextCursor: hasMore && last ? encodeScoredCursor(last.score, last.id) : null,
       hasMore,
     };

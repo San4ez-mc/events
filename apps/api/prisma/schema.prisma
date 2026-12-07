@@ -146,6 +146,7 @@ model User {
   subscribersAsOrganizer   Subscription[]           @relation("SubscriptionOrganizer")
   eventCollaborations      EventCollaborator[]
   platformSubscriptions    PlatformSubscription[]
+  eventBoosts              EventBoost[]
   subscriptionGrantsGiven  PlatformSubscription[]   @relation("SubscriptionGrantedByAdmin")
   eventInvitationsSent     EventInvitation[]        @relation("EventInvitationInviter")
   eventInvitationsReceived EventInvitation[]        @relation("EventInvitationInvitee")
@@ -685,6 +686,7 @@ model Event {
   reviews            EventReview[]
   chatMessages       EventChatMessage[]
   analyticsEvents    EventAnalyticsEvent[]
+  boosts             EventBoost[]
   dailyStats         EventDailyStat[]
   referralSubmissions ReferralSubmission[]
 
@@ -848,6 +850,27 @@ model PlatformSubscription {
 
   @@index([userId, status])
   @@map("platform_subscriptions")
+}
+
+/// "Підняти в ТОП": a paid-plan organizer lifts one published event for a few days. While startsAt <= now < endsAt the
+/// event is served in the feed's TOP slots (every third card) with a "ТОП" badge, and first in search. The monthly
+/// allowance per tier is SUBSCRIPTION_TIERS[tier].monthlyBoosts, counted from these rows (createdAt in the Kyiv month).
+model EventBoost {
+  id      String @id @default(uuid()) @db.Uuid
+  eventId String @db.Uuid
+  event   Event  @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  userId  String @db.Uuid
+  user    User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  startsAt DateTime
+  endsAt   DateTime
+
+  createdAt DateTime @default(now())
+
+  @@index([endsAt])
+  @@index([eventId])
+  @@index([userId, createdAt])
+  @@map("event_boosts")
 }
 
 model CreditPackage {
@@ -1808,8 +1831,13 @@ model InviteEvent {
   kind      String
   /// "ANDROID" | "IPHONE" | "DESKTOP" | "OTHER", from the browser.
   device    String
+  /// Keyed hash of the visitor's IP address (never the address itself), kept for 2 days: when the code gets lost on the
+  /// way (Google Play installs without a referrer, switching from an in-app browser to Safari), a sign-up from the same
+  /// address within a few hours of the link being opened is credited to whoever shared it.
+  ipHash    String?
   createdAt DateTime @default(now())
 
   @@index([inviterId, createdAt])
+  @@index([ipHash, createdAt])
   @@map("invite_events")
 }

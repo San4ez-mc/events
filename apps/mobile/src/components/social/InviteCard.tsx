@@ -117,6 +117,9 @@ export function InviteCard() {
         {stat("people", data.total, t("admin.invites.joined"))}
         {stat("organizers", data.organizers, t("admin.invites.organizers"))}
       </View>
+      {data.invited.length > 0 ? (
+        <Text style={styles.names}>{t("admin.invites.joinedNames").replace("{names}", data.invited.map((p) => p.name).join(", "))}</Text>
+      ) : null}
       {open ? (
         <View style={styles.list}>
           <Text style={styles.listTitle}>{listTitle[open]}</Text>
@@ -136,6 +139,7 @@ const makeStyles = (colors: Palette) =>
     badge: { width: 40, height: 40, borderRadius: radius.md, backgroundColor: colors.accentFrom, alignItems: "center", justifyContent: "center" },
     title: { color: colors.foreground, fontSize: 15, fontWeight: "700" },
     muted: { color: colors.muted, fontSize: 12 },
+    names: { color: colors.foreground, fontSize: 13 },
     link: { color: colors.foreground, fontSize: 14, fontWeight: "600", backgroundColor: colors.background, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
     buttons: { flexDirection: "row", gap: spacing.sm },
     button: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: spacing.sm + 2, borderRadius: radius.md },

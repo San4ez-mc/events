@@ -140,6 +140,9 @@ export function InviteCard() {
         {stat("people", data.total, t("admin.invites.joined"))}
         {stat("organizers", data.organizers, t("admin.invites.organizers"))}
       </div>
+      {data.invited.length > 0 && (
+        <p className="text-sm">{t("admin.invites.joinedNames").replace("{names}", data.invited.map((p) => p.name).join(", "))}</p>
+      )}
       {open ? (
         <div className="flex flex-col gap-1.5 border-t border-border pt-3">
           <h3 className="text-sm font-bold">{listTitle[open]}</h3>

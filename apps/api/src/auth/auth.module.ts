@@ -5,6 +5,7 @@ import { PassportModule } from "@nestjs/passport";
 import type { EnvConfig } from "../config/env.validation";
 import { parseDurationToSeconds } from "../common/utils/duration";
 import { CreditsModule } from "../credits/credits.module";
+import { InvitesModule } from "../invites/invites.module";
 import { AuthController } from "./auth.controller";
 import { AuthService } from "./auth.service";
 import { TokenService } from "./token.service";
@@ -14,6 +15,7 @@ import { JwtStrategy } from "./strategies/jwt.strategy";
 @Module({
   imports: [
     CreditsModule,
+    InvitesModule,
     PassportModule,
     JwtModule.registerAsync({
       imports: [ConfigModule],

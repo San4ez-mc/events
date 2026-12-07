@@ -95,9 +95,15 @@ export default function SearchScreen() {
   const toggleDate = (preset: "today" | "tomorrow" | "weekend") => quick({ datePreset: filters.datePreset === preset ? "any" : preset, dateFrom: "", dateTo: "" });
 
   const renderRow = (item: EventCard) => (
-    <Pressable key={item.id} style={styles.row} onPress={() => router.push(`/event/${item.slug}?src=search`)}>
+    <Pressable key={item.id} style={[styles.row, item.isTop && styles.rowTop]} onPress={() => router.push(`/event/${item.slug}?src=search`)}>
       {item.media[0] ? <Image source={{ uri: item.media[0].thumbnailUrl }} style={styles.thumb} /> : <View style={[styles.thumb, styles.thumbPlaceholder]} />}
       <View style={styles.rowText}>
+        {item.isTop && (
+          <View style={styles.topBadge}>
+            <Ionicons name="flame" size={11} color="#451a03" />
+            <Text style={styles.topBadgeText}>{t("boost.badge")}</Text>
+          </View>
+        )}
         <Text style={styles.title} numberOfLines={1}>
           {item.title}
         </Text>
@@ -183,6 +189,9 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   thumb: { width: 48, height: 64, borderRadius: radius.sm, backgroundColor: colors.surface },
   thumbPlaceholder: {},
   rowText: { flex: 1, gap: 2 },
+  rowTop: { borderWidth: 2, borderColor: "#fbbf24", borderRadius: radius.md, paddingHorizontal: spacing.sm },
+  topBadge: { flexDirection: "row", alignItems: "center", gap: 3, alignSelf: "flex-start", backgroundColor: "#fbbf24", borderRadius: 999, paddingHorizontal: 7, paddingVertical: 1 },
+  topBadgeText: { color: "#451a03", fontSize: 11, fontWeight: "800" },
   title: { color: colors.foreground, fontSize: 15, fontWeight: "600" },
   subtitle: { color: colors.muted, fontSize: 12 },
   empty: { color: colors.muted, textAlign: "center", marginTop: spacing.xl },

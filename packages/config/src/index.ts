@@ -62,6 +62,16 @@ export const DISCOVERY_RANKING_WEIGHTS = {
  * `monthlyCredits` is granted once per billing period (see PlatformSubscriptionsService).
  */
 export const SUBSCRIPTION_TIERS = {
-  STARTER: { monthlyCredits: 5, price: 199, productId: "organizer_starter_monthly" },
-  PRO: { monthlyCredits: 15, price: 499, productId: "organizer_pro_monthly" },
+  STARTER: { monthlyCredits: 5, monthlyBoosts: 1, price: 199, productId: "organizer_starter_monthly" },
+  PRO: { monthlyCredits: 15, monthlyBoosts: 4, price: 499, productId: "organizer_pro_monthly" },
+} as const;
+
+/**
+ * "Підняти в ТОП" (a paid-plan perk, `monthlyBoosts` per calendar month in Kyiv, unused ones don't carry over):
+ * a lifted event stays in the TOP for `hours`, never past its own start, and the feed serves TOP events as every
+ * `feedEvery`-th card (1st, 4th, 7th...) while there are any for the viewer's city and filters.
+ */
+export const EVENT_BOOST = {
+  hours: 72,
+  feedEvery: 3,
 } as const;

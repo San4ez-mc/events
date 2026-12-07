@@ -383,6 +383,7 @@
       "recurring": "Recurring events",
       "priority": "Feed priority",
       "badge": "\"Verified organizer\" badge",
+      "boosts": "Lift to TOP: {count} a month",
       "monthlySuffix": "per month"
     },
     "subscribeWith": {
@@ -1032,6 +1033,7 @@
       "emptyList": "Nothing yet",
       "olderWithoutDetails": "{n} earlier ones without details (the list is kept since tracking was introduced).",
       "tapNumber": "Tap a number to see the list.",
+      "joinedNames": "Signed up: {names}",
       "deviceANDROID": "Android",
       "deviceIPHONE": "iPhone",
       "deviceDESKTOP": "Computer",
@@ -1227,6 +1229,24 @@
     "accept": "Accept",
     "decline": "Decline"
   },
+  "boost": {
+    "badge": "TOP",
+    "lift": "Lift to TOP",
+    "inTop": "In the TOP for {time} more",
+    "stats": "{seen} saw it · {opened} opened it",
+    "wasInTop": "While in the TOP: {seen} saw it · {opened} opened it",
+    "quota": "Lifts to the TOP left this month: {left} of {limit}",
+    "noPlan": "Lifting to the TOP comes with the Starter and Pro plans.",
+    "seePlans": "Plans",
+    "confirmTitle": "Lift to the TOP?",
+    "confirm": "“{title}” stays in the TOP until {until}: every third card in its city's feed and first in search. Lifts left this month afterwards: {left}.",
+    "done": "Event lifted to the TOP",
+    "noneLeft": "No lifts left this month. New ones arrive on {date}.",
+    "days": "{n} d",
+    "hours": "{n} h",
+    "minutes": "{n} min",
+    "cancel": "Cancel"
+  },
   "errors": {
     "FILE_TOO_LARGE": "That file is too large",
     "INVALID_FILE_TYPE": "Unsupported file type",
@@ -1254,6 +1274,9 @@
     "ALREADY_REGISTERED": "You're already registered for this event",
     "INSUFFICIENT_LISTING_CREDITS": "Not enough listing credits",
     "SUBSCRIPTION_REQUIRED": "This feature is only available with a Pro subscription",
+    "BOOST_LIMIT_REACHED": "No lifts to the TOP left this month",
+    "EVENT_NOT_BOOSTABLE": "Only a published public event that hasn't started yet can be lifted to the TOP",
+    "EVENT_ALREADY_BOOSTED": "This event is already in the TOP",
     "EVENT_REQUIRES_MODERATION": "This event needs moderation before publishing",
     "PAYMENT_REQUIRED": "Payment required",
     "AGE_RESTRICTED": "This event is not available for your age",

@@ -8,6 +8,7 @@ import { formatPriceLabel, formatShortDateTime } from "../src/lib/format";
 import type { CursorPage, EventCard, RegistrationWithEvent } from "../src/lib/event-types";
 import { radius, spacing, type Palette, useThemedStyles } from "../src/lib/theme";
 import { EmptyState } from "../src/components/ui/ScreenHeader";
+import { BoostControl, BoostQuota, useMyBoosts } from "../src/components/event/BoostControl";
 
 type Tab = "upcoming" | "pending" | "saved" | "past" | "mine";
 
@@ -47,6 +48,7 @@ export default function MyEventsScreen() {
   const [saved, setSaved] = useState<EventCard[] | null>(null);
   const [mine, setMine] = useState<EventCard[] | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const boosts = useMyBoosts();
 
   const load = useCallback(async () => {
     const [regs, sv, own] = await Promise.all([
@@ -116,7 +118,7 @@ export default function MyEventsScreen() {
             tintColor={colors.accentFrom}
             onRefresh={async () => {
               setRefreshing(true);
-              await load();
+              await Promise.all([load(), boosts.reload()]);
               setRefreshing(false);
             }}
           />
@@ -139,6 +141,7 @@ export default function MyEventsScreen() {
                   <Text style={[styles.status, { textDecorationLine: "underline" }]}>{t("myEvents.edit")}</Text>
                 </Pressable>
               )}
+              {tab === "mine" && <BoostControl event={item.event} data={boosts.data} onChange={boosts.setData} t={t} />}
               {tab === "mine" && (
                 <Pressable onPress={() => router.push(`/manage/${item.event.id}`)} hitSlop={8}>
                   <Text style={[styles.status, { textDecorationLine: "underline" }]}>
@@ -150,6 +153,7 @@ export default function MyEventsScreen() {
             <Ionicons name="chevron-forward" size={18} color={colors.muted} />
           </Pressable>
         )}
+        ListHeaderComponent={tab === "mine" && mine?.some((e) => e.status === "PUBLISHED") ? <BoostQuota data={boosts.data} t={t} /> : null}
         ListEmptyComponent={rows !== null ? <EmptyState icon="ticket-outline" text={t(`myEvents.empty.${tab}`)} /> : null}
       />
     </View>

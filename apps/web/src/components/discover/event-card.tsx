@@ -1,6 +1,6 @@
 "use client";
 
-import { IoCalendar, IoCalendarOutline, IoLocationOutline, IoPeople, IoPeopleCircle, IoStar, IoVideocamOutline } from "react-icons/io5";
+import { IoCalendar, IoCalendarOutline, IoFlame, IoLocationOutline, IoPeople, IoPeopleCircle, IoStar, IoVideocamOutline } from "react-icons/io5";
 import { AttendeeStack } from "./attendee-stack";
 import type { SupportedLocale } from "@kiro/i18n";
 import type { EventCard as EventCardData } from "@/lib/event-types";
@@ -75,6 +75,16 @@ export function EventCard({
       )}
 
       <div className="pointer-events-none absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-black/45 to-transparent" />
+      {event.isTop && (
+        <>
+          {/* TOP ("Підняти в ТОП"): a gold frame round the card and a badge in the top corner. */}
+          <div className="pointer-events-none absolute inset-0 rounded-[inherit] ring-[3px] ring-inset ring-amber-400" />
+          <span className="absolute left-3 top-3 flex items-center gap-1 rounded-full bg-amber-400 px-3 py-1 text-xs font-extrabold text-amber-950 shadow">
+            <IoFlame className="h-3.5 w-3.5" aria-hidden="true" />
+            {t("boost.badge")}
+          </span>
+        </>
+      )}
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/80 via-black/55 to-transparent" />
 
       <div className="absolute inset-x-0 bottom-0 px-4 text-white" style={{ paddingBottom: 16 + bottomInset }}>
