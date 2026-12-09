@@ -48,12 +48,12 @@ export class CreditsService {
    * retry) must not grant twice. sourceType+sourceId is the dedup key, same
    * pattern as the publication debit below.
    */
-  async claimFreeCredits(userId: string): Promise<{ granted: boolean; balance: number }> {
+  async claimFreeCredits(userId: string): Promise<{ granted: boolean; balance: number; amount: number }> {
     const existing = await this.prisma.listingCreditLedger.findFirst({
       where: { userId, sourceType: FREE_BONUS_SOURCE_TYPE, sourceId: userId },
     });
     if (existing) {
-      return { granted: false, balance: await this.getBalance(userId) };
+      return { granted: false, balance: await this.getBalance(userId), amount: 0 };
     }
 
     const amount = await this.getFreeCreditsAmount();
@@ -69,7 +69,7 @@ export class CreditsService {
       },
     });
 
-    return { granted: true, balance: await this.getBalance(userId) };
+    return { granted: true, balance: await this.getBalance(userId), amount };
   }
 
   /**

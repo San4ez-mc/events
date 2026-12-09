@@ -26,6 +26,16 @@ import type { ListMyEventsDto } from "./dto/list-my-events.dto";
 /** Changing any of these on an already-published event requires explicit confirmation (§78). */
 const SIGNIFICANT_PUBLISHED_FIELDS = ["startsAt", "addressText", "cityId", "districtId", "onlineUrl"] as const;
 
+/** "1 кредит", "3 кредити", "7 кредитів". */
+function creditsWord(n: number): string {
+  const mod100 = n % 100;
+  const mod10 = n % 10;
+  if (mod100 >= 11 && mod100 <= 14) return "кредитів";
+  if (mod10 === 1) return "кредит";
+  if (mod10 >= 2 && mod10 <= 4) return "кредити";
+  return "кредитів";
+}
+
 @Injectable()
 export class EventsService {
   constructor(
@@ -53,8 +63,8 @@ export class EventsService {
           .create({
             userId: ownerId,
             type: "ADMIN_BROADCAST",
-            title: "Вам нараховано 7 кредитів 🎁",
-            body: "Вітаємо в Кіро! Ми нарахували вам 7 безкоштовних кредитів для публікації подій. Один кредит — одна публікація.",
+            title: `Вам нараховано ${grant.amount} ${creditsWord(grant.amount)} 🎁`,
+            body: `Вітаємо в Кіро! Ми нарахували вам ${grant.amount} безкоштовних ${creditsWord(grant.amount)} для публікації подій. Один кредит — одна публікація.`,
           })
           .catch(() => undefined);
       }
