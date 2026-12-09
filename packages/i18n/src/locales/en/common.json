@@ -51,6 +51,12 @@
   },
   "auth": {
     "orContinueWith": "or",
+    "inApp": {
+      "title": "Google sign-in doesn't work in an in-app browser",
+      "text": "You opened Kiro inside another app (Threads, Instagram...), which doesn't allow Google sign-in. Open the page in Safari: tap \"⋯\" or Share in the top corner and choose \"Open in Safari\", or copy the link and paste it into your browser. You can also sign up with email right below.",
+      "copyLink": "Copy link",
+      "copied": "Link copied"
+    },
     "continueWithGoogle": "Continue with Google",
     "login": {
       "title": "Sign in",

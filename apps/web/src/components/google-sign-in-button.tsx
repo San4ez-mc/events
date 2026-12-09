@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useAuth, ApiRequestError } from "@/lib/auth-context";
 import { useTranslations } from "@/lib/locale-context";
+import { readInviteCode } from "@/lib/invite-code";
 
 const CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
 const GSI_SRC = "https://accounts.google.com/gsi/client";
@@ -45,6 +46,16 @@ function loadGsi(): Promise<void> {
   });
 }
 
+/**
+ * Browsers built into other apps (Threads, Instagram, Facebook, TikTok...) — Google refuses to sign anyone in there, and the
+ * button simply does nothing. On an iPhone they are web views without the "Safari/" part of the user agent.
+ */
+export function isInAppBrowser(userAgent: string): boolean {
+  if (/Barcelona|Instagram|FBAN|FBAV|FB_IAB|Threads|musical_ly|BytedanceWebview|TikTok|Snapchat|Line\//i.test(userAgent)) return true;
+  if (/iPhone|iPad|iPod/.test(userAgent)) return !/Safari\//.test(userAgent);
+  return /; wv\)/.test(userAgent);
+}
+
 /** §9 — "Continue with Google". Hidden entirely when no client ID is configured. */
 export function GoogleSignInButton({ onSuccess }: { onSuccess: () => void }) {
   const { loginWithGoogle } = useAuth();
@@ -52,6 +63,12 @@ export function GoogleSignInButton({ onSuccess }: { onSuccess: () => void }) {
   const container = useRef<HTMLDivElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [enabled, setEnabled] = useState(true);
+  const [inApp, setInApp] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    setInApp(isInAppBrowser(navigator.userAgent));
+  }, []);
 
   // §95 — the SOCIAL_LOGIN flag can switch Google sign-in off without a deploy.
   useEffect(() => {
@@ -62,7 +79,7 @@ export function GoogleSignInButton({ onSuccess }: { onSuccess: () => void }) {
   }, []);
 
   useEffect(() => {
-    if (!CLIENT_ID || !enabled) return;
+    if (!CLIENT_ID || !enabled || inApp) return;
     let cancelled = false;
     loadGsi()
       .then(() => {
@@ -97,9 +114,34 @@ export function GoogleSignInButton({ onSuccess }: { onSuccess: () => void }) {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- initialise the Google button once per mount/locale
-  }, [locale]);
+  }, [locale, inApp]);
 
   if (!CLIENT_ID) return null;
+
+  /** The address to open in the real browser; the invitation code goes along because cookies are not shared with it. */
+  async function copyLink() {
+    const url = new URL(window.location.href);
+    const ref = readInviteCode();
+    if (ref && !url.searchParams.get("ref")) url.searchParams.set("ref", ref);
+    try {
+      await navigator.clipboard.writeText(url.toString());
+      setCopied(true);
+    } catch {
+      window.prompt(t("auth.inApp.copyLink"), url.toString());
+    }
+  }
+
+  if (inApp && enabled) {
+    return (
+      <div className="flex flex-col gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200">
+        <p className="font-semibold">{t("auth.inApp.title")}</p>
+        <p>{t("auth.inApp.text")}</p>
+        <button type="button" onClick={() => void copyLink()} className="self-start rounded-md border border-amber-400 bg-white px-3 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100 dark:bg-transparent dark:text-amber-200">
+          {copied ? t("auth.inApp.copied") : t("auth.inApp.copyLink")}
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-2">
