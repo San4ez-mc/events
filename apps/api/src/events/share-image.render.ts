@@ -327,9 +327,11 @@ async function poster(c: Ctx): Promise<sharp.OverlayOptions[]> {
   const baseY = chipsTop - 40 - (titleLines.length - 1) * step;
   const badge = [c.dayLine, c.timeLine].filter(Boolean).join(" · ");
   const badgeY = c.safe.top + 10;
-  const fadeFrom = Math.round(c.H * 0.3);
+  // Photos often carry their own lettering: the shade is already dense where the title starts, however many lines it has.
+  const fadeFrom = Math.max(0, baseY - titleSize - 260);
+  const titleAt = ((baseY - titleSize - fadeFrom) / (c.H - fadeFrom)).toFixed(3);
   const body =
-    `<defs><linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b0b12" stop-opacity="0"/><stop offset="0.45" stop-color="#0b0b12" stop-opacity="${c.theme.calm ? 0.7 : 0.55}"/><stop offset="1" stop-color="#0b0b12" stop-opacity="0.94"/></linearGradient></defs>` +
+    `<defs><linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b0b12" stop-opacity="0"/><stop offset="${titleAt}" stop-color="#0b0b12" stop-opacity="0.87"/><stop offset="1" stop-color="#0b0b12" stop-opacity="0.95"/></linearGradient></defs>` +
     `<rect y="${fadeFrom}" width="${WIDTH}" height="${c.H - fadeFrom}" fill="url(#fade)"/>` +
     (badge ? `<rect x="${MARGIN}" y="${badgeY}" rx="40" ry="40" width="${Math.min(900, 60 + badge.length * 27)}" height="80" fill="#ffffff"/><text x="${MARGIN + 32}" y="${badgeY + 56}" font-family="${FONT}" font-weight="bold" font-size="42" fill="#0b0b12">${escapeXml(badge)}</text>` : "") +
     (c.theme.calm ? "" : `<rect x="${MARGIN}" y="${baseY - titleSize + 4}" rx="6" ry="6" width="12" height="${(titleLines.length - 1) * step + titleSize}" fill="${c.theme.to}"/>`) +

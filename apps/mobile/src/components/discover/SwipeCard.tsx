@@ -11,6 +11,10 @@ const SCREEN_WIDTH = Dimensions.get("window").width;
 // so a light, short gesture is enough. (It used to need ~28% of the width.)
 const SWIPE_THRESHOLD = SCREEN_WIDTH * 0.14;
 const FLICK_VELOCITY = 0.3;
+// Covers often carry their own lettering, so the text sits on its own near-black panel and the picture fades into it.
+// The fade is stacked thin strips (no gradient library in the app).
+const SHADE = 0.86;
+const FADE_STEPS = Array.from({ length: 24 }, (_, i) => Number((SHADE * ((i + 1) / 25) ** 1.3).toFixed(3)));
 
 /**
  * UX §65/§66 — swipe left => PASS, swipe right (or tap) => OPEN. Full-bleed card
@@ -105,9 +109,12 @@ export function SwipeCard({
         )}
 
         <View style={styles.topShade} pointerEvents="none" />
-        <View style={styles.bottomShade} pointerEvents="none" />
 
-        <View style={[styles.info, { bottom: bottomInset }]} pointerEvents="none">
+        <View style={styles.infoWrap} pointerEvents="none">
+          {FADE_STEPS.map((alpha) => (
+            <View key={alpha} style={{ height: 4, backgroundColor: `rgba(0,0,0,${alpha})` }} />
+          ))}
+          <View style={[styles.info, { paddingBottom: bottomInset }]}>
           <View style={styles.chips}>
             {event.isTop && (
               <View style={[styles.chip, styles.chipTop]}>
@@ -199,6 +206,7 @@ export function SwipeCard({
               )}
             </View>
           )}
+          </View>
         </View>
 
         {isTop && (
@@ -224,8 +232,8 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   blobTo: { bottom: -120, right: -100, backgroundColor: colors.accentTo },
   placeholderBadge: { width: 96, height: 96, borderRadius: 48, backgroundColor: "rgba(255,255,255,0.16)", alignItems: "center", justifyContent: "center" },
   topShade: { position: "absolute", top: 0, left: 0, right: 0, height: 140, backgroundColor: "rgba(0,0,0,0.35)" },
-  bottomShade: { position: "absolute", bottom: 0, left: 0, right: 0, height: "48%", backgroundColor: "rgba(0,0,0,0.6)" },
-  info: { position: "absolute", left: spacing.lg, right: spacing.lg, gap: 6 },
+  infoWrap: { position: "absolute", left: 0, right: 0, bottom: 0 },
+  info: { paddingHorizontal: spacing.lg, paddingTop: 4, gap: 6, backgroundColor: `rgba(0,0,0,${SHADE})` },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginBottom: 4 },
   // TOP ("Підняти в ТОП"): a gold frame round the card and a gold first chip.
   cardTop: { borderWidth: 3, borderColor: "#fbbf24" },

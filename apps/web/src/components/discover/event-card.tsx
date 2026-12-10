@@ -85,9 +85,17 @@ export function EventCard({
           </span>
         </>
       )}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/80 via-black/55 to-transparent" />
-
-      <div className="absolute inset-x-0 bottom-0 px-4 text-white" style={{ paddingBottom: 16 + bottomInset }}>
+      {/*
+        Covers often carry their own lettering, so the shade belongs to the text block itself: however tall the text is, it
+        sits on near-black, and the picture fades into that over the 90px above it.
+      */}
+      <div
+        className="absolute inset-x-0 bottom-0 px-4 pt-[90px] text-white"
+        style={{
+          paddingBottom: 16 + bottomInset,
+          backgroundImage: "linear-gradient(to bottom, transparent 0, rgba(0,0,0,0.62) 55px, rgba(0,0,0,0.86) 90px, rgba(0,0,0,0.93) 100%)",
+        }}
+      >
         <div className="mb-2 flex flex-wrap items-center gap-2">
           {event.isTest && (
             <span className="rounded-full bg-red-500/90 px-3 py-1 text-xs font-bold text-white">
