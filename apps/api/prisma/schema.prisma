@@ -870,6 +870,9 @@ model EventBoost {
   /// Paid for with a bonus lift (earned by inviting organizers: EVENT_BOOST.organizersPerBonus per lift) rather than the
   /// plan's monthly allowance. Bonus lifts need no plan and never expire.
   bonus    Boolean  @default(false)
+  /// The organizer's very first lift, given for free to someone without a plan. It counts neither against a plan's monthly
+  /// allowance (should they subscribe the same month) nor against earned bonus lifts.
+  firstFree Boolean @default(false)
 
   createdAt DateTime @default(now())
 

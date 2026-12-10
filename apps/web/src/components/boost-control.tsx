@@ -14,15 +14,23 @@ export interface MyBoosts {
   limit: number;
   used: number;
   remaining: number;
+  /** No plan and never lifted: the first lift is free (absent from an API that predates it). */
+  firstFree?: boolean;
   resetsAt: string;
   boosts: { eventId: string; startsAt: string; endsAt: string; active: boolean; peopleSeen: number; peopleOpened: number }[];
   /** Bonus lifts for invited organizers (absent from an API that predates them). */
   bonus?: { invitedOrganizers: number; earned: number; used: number; left: number; toNext: number };
 }
 
-/** Lifts that can be used right now: what is left of the plan this month plus bonus lifts. */
+/** Lifts that can be used right now: what is left of the plan this month, the free first one and bonus lifts. */
 export function liftsLeft(data: MyBoosts): number {
-  return data.remaining + (data.bonus?.left ?? 0);
+  return data.remaining + (data.firstFree ? 1 : 0) + (data.bonus?.left ?? 0);
+}
+
+type LiftableEvent = Pick<EventSummary, "id" | "title" | "startsAt"> & { status: string; visibility?: string };
+
+function canLift(event: LiftableEvent): boolean {
+  return event.status === "PUBLISHED" && (event.visibility ?? "PUBLIC") === "PUBLIC" && !!event.startsAt && new Date(event.startsAt).getTime() - Date.now() > HOUR_MS;
 }
 
 const BOOST_HOURS = 72;
@@ -70,6 +78,17 @@ export function BoostQuota({ data, t }: { data: MyBoosts | null; t: (key: string
       {fill(t("boost.bonusLeft"), { n: data.bonus!.left })}
     </p>
   );
+  if (data.firstFree) {
+    return (
+      <>
+        <p className="mb-4 flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200">
+          <IoFlame className="h-4 w-4 shrink-0" aria-hidden="true" />
+          {t("boost.firstFree")}
+        </p>
+        {bonusLine}
+      </>
+    );
+  }
   if (data.limit === 0) {
     if (bonusLine) return <div className="mt-4">{bonusLine}</div>;
     return (
@@ -100,12 +119,14 @@ export function BoostControl({
   onChange,
   t,
   locale,
+  large = false,
 }: {
-  event: EventSummary;
+  event: LiftableEvent;
   data: MyBoosts | null;
   onChange: (d: MyBoosts) => void;
   t: (key: string) => string;
   locale: string;
+  large?: boolean;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -126,7 +147,7 @@ export function BoostControl({
   }
 
   const startsAt = event.startsAt ? new Date(event.startsAt).getTime() : null;
-  const liftable = event.status === "PUBLISHED" && event.visibility === "PUBLIC" && startsAt != null && startsAt - Date.now() > HOUR_MS;
+  const liftable = canLift(event);
   const past = boost ? <span className="text-xs text-muted">{fill(t("boost.wasInTop"), { seen: boost.peopleSeen, opened: boost.peopleOpened })}</span> : null;
   if (!liftable) return past;
 
@@ -141,7 +162,7 @@ export function BoostControl({
       return;
     }
     const until = new Date(Math.min(Date.now() + BOOST_HOURS * HOUR_MS, startsAt!));
-    const question = `${t("boost.confirmTitle")}\n\n${fill(t("boost.confirm"), { title: event.title, until: shortDateTime(until, locale), left: liftsLeft(data) - 1 })}`;
+    const question = `${t("boost.confirmTitle")}\n\n${fill(t(data.firstFree ? "boost.confirmFree" : "boost.confirm"), { title: event.title, until: shortDateTime(until, locale), left: liftsLeft(data) - 1 })}`;
     if (!window.confirm(question)) return;
     setBusy(true);
     try {
@@ -165,10 +186,14 @@ export function BoostControl({
         type="button"
         disabled={busy}
         onClick={() => void lift()}
-        className="inline-flex items-center gap-1.5 self-start rounded-md border border-amber-400 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-60 dark:bg-amber-950/40 dark:text-amber-200"
+        className={
+          large
+            ? "inline-flex w-full items-center justify-center gap-2 rounded-full bg-amber-400 px-5 py-3 text-sm font-extrabold text-amber-950 hover:bg-amber-300 disabled:opacity-60"
+            : "inline-flex items-center gap-1.5 self-start rounded-md border border-amber-400 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-60 dark:bg-amber-950/40 dark:text-amber-200"
+        }
       >
-        <IoFlame className="h-3.5 w-3.5" aria-hidden="true" />
-        {t("boost.lift")}
+        <IoFlame className={large ? "h-4 w-4" : "h-3.5 w-3.5"} aria-hidden="true" />
+        {t(data.firstFree ? "boost.liftFree" : "boost.lift")}
       </button>
       {past}
       {error && (
@@ -176,6 +201,27 @@ export function BoostControl({
           {error}
         </span>
       )}
+    </div>
+  );
+}
+
+/** Right after publishing: the moment an organizer most wants the event seen, so the TOP is offered there and then. */
+export function BoostOffer({ event, t, locale }: { event: LiftableEvent; t: (key: string) => string; locale: string }) {
+  const { data, setData } = useMyBoosts(true);
+  if (!data) return null;
+  const lifted = data.boosts.some((b) => b.eventId === event.id && b.active);
+  if (!lifted && !canLift(event)) return null;
+  return (
+    <div className="flex flex-col gap-2 rounded-[14px] border-2 border-amber-400 bg-surface p-4">
+      {!lifted && (
+        <>
+          <p className="font-bold">{t("boost.offerTitle")}</p>
+          <p className="text-sm text-muted">{t("boost.offerText")}</p>
+          {data.firstFree && <p className="text-sm font-semibold">{t("boost.firstFree")}</p>}
+          {!data.firstFree && data.limit === 0 && liftsLeft(data) === 0 && <p className="text-sm text-muted">{t("boost.noPlan")}</p>}
+        </>
+      )}
+      <BoostControl event={event} data={data} onChange={setData} t={t} locale={locale} large />
     </div>
   );
 }

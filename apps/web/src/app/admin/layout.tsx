@@ -17,6 +17,7 @@ const NAV_ITEMS: { href: string; labelKey: string }[] = [
   { href: "/admin/districts", labelKey: "admin.nav.districts" },
   { href: "/admin/users", labelKey: "admin.nav.users" },
   { href: "/admin/events", labelKey: "admin.nav.events" },
+  { href: "/admin/registrations", labelKey: "admin.nav.registrations" },
   { href: "/admin/payments", labelKey: "admin.nav.payments" },
   { href: "/admin/credits", labelKey: "admin.nav.credits" },
   { href: "/admin/referrals", labelKey: "admin.nav.referrals" },

@@ -205,6 +205,52 @@ export class RegistrationsService {
   }
 
   /**
+   * An admin removes someone's registration. For an upcoming event the freed seat goes to the waitlist, and both the
+   * person and the organizer are told; tidying up a past event is silent.
+   */
+  async cancelByAdmin(registrationId: string) {
+    const found = await this.prisma.registration.findUnique({ where: { id: registrationId }, select: { eventId: true } });
+    if (!found) throw new ResourceNotFoundException("Registration not found");
+    const event = await this.prisma.event.findUniqueOrThrow({ where: { id: found.eventId }, select: { title: true, ownerId: true, startsAt: true } });
+    const upcoming = !event.startsAt || event.startsAt.getTime() > Date.now();
+
+    const { before, updated, promoted } = await this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${found.eventId}))`;
+      const registration = await tx.registration.findUniqueOrThrow({ where: { id: registrationId } });
+      if (registration.status === "CANCELLED" || registration.status === "REJECTED") {
+        throw new ApiException("VALIDATION_ERROR", "This registration is already cancelled", 400);
+      }
+      const updated = await tx.registration.update({ where: { id: registrationId }, data: { status: "CANCELLED", cancelledAt: new Date() } });
+      const wasActive = ACTIVE_STATUSES.includes(registration.status as (typeof ACTIVE_STATUSES)[number]);
+      const promoted = upcoming && wasActive ? await this.promoteFromWaitlist(tx, registration.eventId) : null;
+      return { before: registration.status, updated, promoted };
+    });
+
+    this.analytics.record({ eventId: updated.eventId, userId: updated.userId, action: "CANCELLED" });
+    if (upcoming) {
+      await this.notifications.create({
+        userId: updated.userId,
+        type: "REGISTRATION_REJECTED",
+        title: "Registration cancelled",
+        body: `Your registration for "${event.title}" was cancelled by the Kiro team.`,
+        payloadJson: { eventId: updated.eventId, registrationId },
+      });
+      if (event.ownerId !== updated.userId) {
+        const attendee = await this.prisma.user.findUnique({ where: { id: updated.userId }, select: { name: true, nickname: true } });
+        await this.notifications.create({
+          userId: event.ownerId,
+          type: "REGISTRATION_CANCELLED",
+          title: "Registration cancelled",
+          body: `The Kiro team cancelled the registration of ${attendee?.name ?? attendee?.nickname ?? "a participant"} for "${event.title}".`,
+          payloadJson: { eventId: updated.eventId },
+        });
+      }
+    }
+    if (promoted) await this.notifyWaitlistPromoted(promoted);
+    return { before, after: updated };
+  }
+
+  /**
    * Organizer approves a PENDING registration (§27 — free+approval or paid+approval flow).
    *
    * Locked/transactional the same way `reject()` is (§54): a plain read-then-write here would let

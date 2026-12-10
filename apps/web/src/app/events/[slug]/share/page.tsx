@@ -14,12 +14,15 @@ import { formatDateTime } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/text-field";
 import { Spinner } from "@/components/ui/spinner";
+import { BoostOffer } from "@/components/boost-control";
 
 interface EventLite {
   id: string;
   slug: string;
   title: string;
   status: string;
+  visibility?: string;
+  startsAt: string | null;
 }
 interface Claim {
   id: string;
@@ -162,6 +165,7 @@ export default function ShareEventPage() {
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-5 px-4 py-8 pb-28">
       {justPublished && <p className="rounded-[14px] border border-[var(--accent-from)] bg-surface px-4 py-3 text-sm">{t("referral.publishedBanner")}</p>}
+      {justPublished && user && <BoostOffer event={event} t={t} locale={locale} />}
 
       <ScreenHeader title={t("referral.createStory")} subtitle={event.title} Icon={IoMegaphone} />
 

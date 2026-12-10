@@ -20,6 +20,7 @@ import { AddressAutocomplete } from "./AddressAutocomplete";
 import { EventReportCard } from "./EventReportCard";
 import { radius, spacing, type Palette, useThemedStyles } from "../../lib/theme";
 import { checkPricing, checkTiers, sanitizeAmount } from "../../lib/price-input";
+import { BoostOffer } from "../event/BoostControl";
 
 interface Named {
   id: string;
@@ -750,11 +751,12 @@ export function CreateEventFlow({ editEventId }: { editEventId?: string } = {}) 
     return (
       <View style={styles.flex}>
         <ScreenHeader title={t("nav.create")} subtitle={t("create.subtitle")} icon="add-circle" />
-        <View style={styles.center}>
+        <ScrollView contentContainerStyle={styles.doneScroll}>
           <Ionicons name={ok ? "checkmark-circle" : outcome === "REJECTED" ? "close-circle" : "time"} size={72} color={ok ? colors.success : outcome === "REJECTED" ? colors.danger : "#f59e0b"} />
           <Text style={styles.doneText}>
             {ok ? t("events.wizard.publishSuccess") : outcome === "REJECTED" ? t("events.wizard.publishRejected") : t("events.wizard.publishPendingModeration")}
           </Text>
+          {ok && eventId && <BoostOffer eventId={eventId} t={t} />}
           {/* Right after publishing is when sharing is most likely: the story/post pictures come first. */}
           {ok && eventId && (
             <Button
@@ -770,7 +772,7 @@ export function CreateEventFlow({ editEventId }: { editEventId?: string } = {}) 
             <Button title={t("create.shareEvent")} variant="secondary" onPress={() => void Share.share({ message: `${form.title}\n${API_URL}/events/${slug}?utm_source=app_share&utm_medium=publish` }).catch(() => {})} />
           )}
           <Button title={t("create.createAnother")} variant="secondary" onPress={reset} />
-        </View>
+        </ScrollView>
       </View>
     );
   }
@@ -1351,6 +1353,8 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   content: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl * 2, gap: spacing.lg },
   center: { flex: 1, alignItems: "center", justifyContent: "center", gap: spacing.md, padding: spacing.xl },
   lockedScroll: { flexGrow: 1, justifyContent: "flex-start" },
+  // Not `center`: its flex: 1 would stop the "published" screen scrolling on a small phone.
+  doneScroll: { flexGrow: 1, alignItems: "center", justifyContent: "center", gap: spacing.md, padding: spacing.xl },
   reportWrap: { alignSelf: "stretch" },
   muted: { color: colors.muted, fontSize: 14, textAlign: "center" },
   progress: { gap: 8 },

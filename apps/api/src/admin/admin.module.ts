@@ -9,6 +9,8 @@ import { ReportsModule } from "../reports/reports.module";
 import { ReferralsModule } from "../referrals/referrals.module";
 import { NotificationsModule } from "../notifications/notifications.module";
 import { PlatformSubscriptionsModule } from "../platform-subscriptions/platform-subscriptions.module";
+import { RegistrationsModule } from "../registrations/registrations.module";
+import { AdminRegistrationsController } from "./registrations/admin-registrations.controller";
 import { AdminUsersController } from "./users/admin-users.controller";
 import { AdminEventsController } from "./events/admin-events.controller";
 import { AdminEventsService } from "./events/admin-events.service";
@@ -44,6 +46,7 @@ import { AdminSubscriptionsController } from "./subscriptions/admin-subscription
     ReferralsModule,
     NotificationsModule,
     PlatformSubscriptionsModule,
+    RegistrationsModule,
   ],
   controllers: [
     AdminUsersController,
@@ -61,6 +64,7 @@ import { AdminSubscriptionsController } from "./subscriptions/admin-subscription
     AdminReviewsController,
     AdminNotificationsController,
     AdminSubscriptionsController,
+    AdminRegistrationsController,
   ],
   providers: [AdminEventsService, AdminModerationService, AdminAnalyticsService, TrafficService, InsightsService, GrowthService],
 })

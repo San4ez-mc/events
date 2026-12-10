@@ -100,13 +100,23 @@ describe("Boosts (e2e)", () => {
     return eventId;
   }
 
-  it("without a plan there are no lifts", async () => {
-    const { token } = await registerUser();
+  it("without a plan the first lift is free, the next one needs a plan", async () => {
+    const { token, userId } = await registerUser();
     const eventId = await createPublishedEvent(token);
+    const second = await createPublishedEvent(token);
     const mine = await request(app.getHttpServer()).get("/api/v1/boosts/mine").set("Authorization", `Bearer ${token}`).expect(200);
-    expect(mine.body).toMatchObject({ tier: null, limit: 0, used: 0, remaining: 0, boosts: [] });
-    const res = await request(app.getHttpServer()).post(`/api/v1/boosts/${eventId}`).set("Authorization", `Bearer ${token}`).expect(403);
+    expect(mine.body).toMatchObject({ tier: null, limit: 0, used: 0, remaining: 0, firstFree: true, boosts: [] });
+
+    const lifted = await request(app.getHttpServer()).post(`/api/v1/boosts/${eventId}`).set("Authorization", `Bearer ${token}`).expect(201);
+    expect(lifted.body).toMatchObject({ firstFree: false, used: 0, bonus: { used: 0 } });
+    expect(lifted.body.boosts[0]).toMatchObject({ eventId, active: true });
+    const res = await request(app.getHttpServer()).post(`/api/v1/boosts/${second}`).set("Authorization", `Bearer ${token}`).expect(403);
     expect(res.body.error.code).toBe("SUBSCRIPTION_REQUIRED");
+
+    // Subscribing the same month still gives the plan's whole allowance.
+    await prisma.user.update({ where: { id: userId }, data: { subscriptionTier: "STARTER", subscriptionExpiresAt: null } });
+    const paid = await request(app.getHttpServer()).post(`/api/v1/boosts/${second}`).set("Authorization", `Bearer ${token}`).expect(201);
+    expect(paid.body).toMatchObject({ limit: 1, used: 1, remaining: 0, firstFree: false });
   });
 
   it("Starter lifts one event a month; it leads the feed and search with the TOP mark", async () => {
@@ -117,7 +127,7 @@ describe("Boosts (e2e)", () => {
     const other = await createPublishedEvent(token, { title: "Not lifted" });
 
     const res = await request(app.getHttpServer()).post(`/api/v1/boosts/${lifted}`).set("Authorization", `Bearer ${token}`).expect(201);
-    expect(res.body).toMatchObject({ tier: "STARTER", limit: 1, used: 1, remaining: 0 });
+    expect(res.body).toMatchObject({ tier: "STARTER", limit: 1, used: 1, remaining: 0, firstFree: false });
     expect(res.body.boosts[0]).toMatchObject({ eventId: lifted, active: true });
     const hours = (new Date(res.body.boosts[0].endsAt).getTime() - new Date(res.body.boosts[0].startsAt).getTime()) / 3_600_000;
     expect(Math.round(hours)).toBe(72);
@@ -178,6 +188,9 @@ describe("Boosts (e2e)", () => {
     const mine = await request(app.getHttpServer()).get("/api/v1/boosts/mine").set("Authorization", `Bearer ${inviter.token}`).expect(200);
     expect(mine.body).toMatchObject({ tier: null, limit: 0, bonus: { invitedOrganizers: 3, earned: 1, left: 1, toNext: 3 } });
 
+    // The free first lift goes before the earned one.
+    const free = await request(app.getHttpServer()).post(`/api/v1/boosts/${await createPublishedEvent(inviter.token)}`).set("Authorization", `Bearer ${inviter.token}`).expect(201);
+    expect(free.body.bonus).toMatchObject({ used: 0, left: 1 });
     const lifted = await request(app.getHttpServer()).post(`/api/v1/boosts/${event}`).set("Authorization", `Bearer ${inviter.token}`).expect(201);
     expect(lifted.body.bonus).toMatchObject({ used: 1, left: 0 });
     expect(lifted.body.used).toBe(0);

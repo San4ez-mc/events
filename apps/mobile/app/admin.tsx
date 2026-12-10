@@ -16,6 +16,7 @@ import { PeriodFilter, presetPeriod, type Period } from "../src/components/admin
 import { GrowthPanel } from "../src/components/admin/GrowthPanel";
 import { DailyCharts } from "../src/components/admin/DailyCharts";
 import { InvitesPanel } from "../src/components/admin/InvitesPanel";
+import { RegistrationsPanel } from "../src/components/admin/RegistrationsPanel";
 import { AdminLoader } from "../src/components/admin/AdminLoader";
 import { radius, spacing, type Palette, useThemedStyles } from "../src/lib/theme";
 
@@ -151,7 +152,7 @@ interface AuditEntry {
 }
 
 const MODERATOR_TABS = ["moderation", "reviews", "reports"] as const;
-const ADMIN_TABS = ["categories", "districts", "users", "events", "payments", "credits", "referrals", "feedback", "audit", "broadcast"] as const;
+const ADMIN_TABS = ["categories", "districts", "users", "events", "registrations", "payments", "credits", "referrals", "feedback", "audit", "broadcast"] as const;
 type Tab = "analytics" | (typeof MODERATOR_TABS)[number] | (typeof ADMIN_TABS)[number];
 
 const USER_STATUSES = ["ACTIVE", "SUSPENDED", "BLOCKED", "DELETED"] as const;
@@ -900,6 +901,8 @@ export default function AdminScreen() {
             ))}
           </>
         )}
+
+        {tab === "registrations" && <RegistrationsPanel refreshKey={refreshKey} />}
 
         {tab === "payments" && (
           <>

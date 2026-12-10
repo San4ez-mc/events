@@ -716,7 +716,8 @@
       "analytics": "Traffic",
       "referrals": "Referrals",
       "invites": "Invitations",
-      "feedback": "Reports"
+      "feedback": "Reports",
+      "registrations": "Registrations"
     },
     "dashboard": {
       "title": "Admin",
@@ -1104,6 +1105,31 @@
         "FRIEND_MATCH": "Friend match",
         "ACCOUNT_REMINDER": "Confirm your email"
       }
+    },
+    "registrations": {
+      "title": "Event registrations",
+      "search": "Name, email or event title",
+      "active": "Active",
+      "cancelled": "Cancelled",
+      "all": "All",
+      "total": "Total: {n}",
+      "registered": "Registered {date}",
+      "eventDate": "Event: {date}",
+      "cancel": "Cancel registration",
+      "confirm": "Cancel {name}'s registration for “{title}”? The person and the organizer are notified if the event is still ahead.",
+      "back": "Keep it",
+      "more": "Show more",
+      "status": {
+        "PENDING": "Awaiting approval",
+        "REGISTERED": "Registered",
+        "PAYMENT_PENDING": "Awaiting payment",
+        "CONFIRMED": "Paid",
+        "REJECTED": "Rejected",
+        "CANCELLED": "Cancelled",
+        "ATTENDED": "Attended",
+        "NO_SHOW": "Did not come",
+        "WAITLISTED": "Waitlisted"
+      }
     }
   },
   "reviews": {
@@ -1257,6 +1283,11 @@
     "cancel": "Cancel",
     "bonusLeft": "Bonus lifts: {n}",
     "bonusHint": "Every 3 organizers you invite who publish an event earn you 1 lift to the TOP, even without a plan. {n} more for the next one.",
+    "offerTitle": "Want more people to see your event?",
+    "offerText": "Lift it to the TOP for 3 days: every third card in its city's feed and first in search.",
+    "firstFree": "Your first lift to the TOP is free 🎁",
+    "liftFree": "Lift to TOP for free",
+    "confirmFree": "“{title}” stays in the TOP until {until}: every third card in its city's feed and first in search. This first lift is free.",
     "bonusHave": "You have bonus lifts to the TOP: {n}. Use them in “My events”."
   },
   "plans": {

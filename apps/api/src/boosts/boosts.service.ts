@@ -24,6 +24,8 @@ export interface MyBoosts {
   limit: number;
   used: number;
   remaining: number;
+  /** No plan and never lifted anything: the first lift is free. */
+  firstFree: boolean;
   /** When `used` goes back to 0. */
   resetsAt: string;
   /** The latest lift of each event, newest first (current ones and those from the last 30 days). */
@@ -50,8 +52,8 @@ export function isBoosted(event: { id: string; seriesId: string | null }, keys: 
 
 /**
  * "Підняти в ТОП" — a paid-plan perk: `SUBSCRIPTION_TIERS[tier].monthlyBoosts` lifts per Kyiv calendar month, each keeping one
- * published public upcoming event in the TOP for `EVENT_BOOST.hours` (never past its start). The feed and search read the
- * active lifts through `activeKeys`.
+ * published public upcoming event in the TOP for `EVENT_BOOST.hours` (never past its start). Without a plan the very first lift
+ * is free, so an organizer can try it. The feed and search read the active lifts through `activeKeys`.
  */
 @Injectable()
 export class BoostsService {
@@ -61,10 +63,11 @@ export class BoostsService {
     const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { subscriptionTier: true, subscriptionExpiresAt: true } });
     const tier = currentTier(user, now);
     const limit = tier ? SUBSCRIPTION_TIERS[tier].monthlyBoosts : 0;
-    const [used, invitedOrganizers, bonusUsed] = await Promise.all([
-      this.prisma.eventBoost.count({ where: { userId, bonus: false, createdAt: { gte: startOfKyivMonth(now) } } }),
+    const [used, invitedOrganizers, bonusUsed, everLifted] = await Promise.all([
+      this.prisma.eventBoost.count({ where: { userId, bonus: false, firstFree: false, createdAt: { gte: startOfKyivMonth(now) } } }),
       this.prisma.user.count({ where: { referredById: userId, events: ORGANIZER_EVENTS } }),
       this.prisma.eventBoost.count({ where: { userId, bonus: true } }),
+      this.prisma.eventBoost.count({ where: { userId } }),
     ]);
     const per = EVENT_BOOST.organizersPerBonus;
     const earned = Math.floor(invitedOrganizers / per);
@@ -93,6 +96,7 @@ export class BoostsService {
       limit,
       used,
       remaining: Math.max(0, limit - used),
+      firstFree: limit === 0 && everLifted === 0,
       resetsAt: startOfNextKyivMonth(now).toISOString(),
       boosts: boosts.map((b, i) => ({
         eventId: b.eventId,
@@ -129,10 +133,11 @@ export class BoostsService {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`boost:${userId}`}))`;
       const active = await tx.eventBoost.findFirst({ where: { eventId, startsAt: { lte: now }, endsAt: { gt: now } }, select: { id: true } });
       if (active) throw new ApiException("EVENT_ALREADY_BOOSTED", "This event is already in the TOP", 409);
-      // The plan's monthly lifts go first; bonus lifts (for invited organizers) keep for later and need no plan.
-      const used = await tx.eventBoost.count({ where: { userId, bonus: false, createdAt: { gte: startOfKyivMonth(now) } } });
+      // The plan's monthly lifts go first, then the free first lift; bonus lifts (for invited organizers) keep for later.
+      const used = await tx.eventBoost.count({ where: { userId, bonus: false, firstFree: false, createdAt: { gte: startOfKyivMonth(now) } } });
       let bonus = false;
-      if (used >= limit) {
+      const firstFree = used >= limit && (await tx.eventBoost.count({ where: { userId } })) === 0;
+      if (used >= limit && !firstFree) {
         const [invitedOrganizers, bonusUsed] = await Promise.all([
           tx.user.count({ where: { referredById: userId, events: ORGANIZER_EVENTS } }),
           tx.eventBoost.count({ where: { userId, bonus: true } }),
@@ -144,7 +149,7 @@ export class BoostsService {
         bonus = true;
       }
       const endsAt = new Date(Math.min(now.getTime() + EVENT_BOOST.hours * HOUR_MS, event.startsAt!.getTime()));
-      await tx.eventBoost.create({ data: { eventId, userId, startsAt: now, endsAt, bonus, createdAt: now } });
+      await tx.eventBoost.create({ data: { eventId, userId, startsAt: now, endsAt, bonus, firstFree, createdAt: now } });
     });
 
     return this.getMine(userId, now);
