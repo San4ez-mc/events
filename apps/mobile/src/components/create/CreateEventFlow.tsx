@@ -289,6 +289,7 @@ export function CreateEventFlow({ editEventId }: { editEventId?: string } = {}) 
   const [newCategoryName, setNewCategoryName] = useState("");
   const [addingCategory, setAddingCategory] = useState(false);
   const [categoryAdded, setCategoryAdded] = useState(false);
+  const [categoryNotice, setCategoryNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [balance, setBalance] = useState<number | null>(null);
@@ -443,14 +444,27 @@ export function CreateEventFlow({ editEventId }: { editEventId?: string } = {}) 
     const nameUk = newCategoryName.trim();
     if (!nameUk) return;
     setAddingCategory(true);
+    setCategoryNotice(null);
     try {
       const created = await authed<Named>("/categories", { method: "POST", body: JSON.stringify({ nameUk }) });
       setCategories((c) => [...c, created]);
       set({ categoryId: created.id });
       setNewCategoryName("");
       setCategoryAdded(true);
-    } catch {
-      setError(t("common.somethingWentWrong"));
+    } catch (err) {
+      const found = err instanceof ApiRequestError && err.code === "CATEGORY_ALREADY_EXISTS" ? err.details : undefined;
+      if (!found) {
+        setError(t("common.somethingWentWrong"));
+        return;
+      }
+      const name = (locale === "uk" ? found.nameUk?.[0] : found.nameEn?.[0]) ?? nameUk;
+      if (found.status?.[0] === "ACTIVE" && found.categoryId?.[0]) {
+        set({ categoryId: found.categoryId[0] });
+        setNewCategoryName("");
+        setCategoryNotice(t("events.wizard.categoryExists").replace("{name}", name));
+      } else {
+        setCategoryNotice(t("events.wizard.categoryPending").replace("{name}", name));
+      }
     } finally {
       setAddingCategory(false);
     }
@@ -869,13 +883,18 @@ export function CreateEventFlow({ editEventId }: { editEventId?: string } = {}) 
                 placeholder={t("events.wizard.categoryPlaceholder")}
                 emptyLabel={t("filters.noResults")}
               />
-              <Text style={styles.hint}>{categoryAdded ? t("events.wizard.addCategorySubmitted") : t("events.wizard.addCategory")}</Text>
+              {categoryNotice ? (
+                <Text style={styles.error}>{categoryNotice}</Text>
+              ) : (
+                <Text style={styles.hint}>{categoryAdded ? t("events.wizard.addCategorySubmitted") : t("events.wizard.addCategory")}</Text>
+              )}
               <View style={styles.addDistrictRow}>
                 <TextInput
                   value={newCategoryName}
                   onChangeText={(v) => {
                     setNewCategoryName(v);
                     setCategoryAdded(false);
+                    setCategoryNotice(null);
                   }}
                   placeholder={t("events.wizard.addCategoryPlaceholder")}
                   placeholderTextColor={colors.muted}

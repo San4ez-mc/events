@@ -14,6 +14,8 @@ export function StepBasics({ data, onChange }: StepProps) {
   const [newCategoryName, setNewCategoryName] = useState("");
   const [addingCategory, setAddingCategory] = useState(false);
   const [categoryAdded, setCategoryAdded] = useState(false);
+  /** Why the suggestion was not added (it is already there), or that something went wrong. */
+  const [categoryNotice, setCategoryNotice] = useState<string | null>(null);
 
   useEffect(() => {
     (async () => {
@@ -29,13 +31,30 @@ export function StepBasics({ data, onChange }: StepProps) {
     const token = getAccessToken();
     if (!nameUk || !token) return;
     setAddingCategory(true);
+    setCategoryNotice(null);
     try {
       const res = await fetch("/api/v1/categories", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({ nameUk }),
       });
-      if (!res.ok) return;
+      if (!res.ok) {
+        const error = ((await res.json().catch(() => null)) as { error?: { code?: string; details?: Record<string, string[]> } } | null)?.error;
+        const found = error?.code === "CATEGORY_ALREADY_EXISTS" ? error.details : undefined;
+        if (!found) {
+          setCategoryNotice(t("common.somethingWentWrong"));
+          return;
+        }
+        const name = (locale === "uk" ? found.nameUk?.[0] : found.nameEn?.[0]) ?? nameUk;
+        if (found.status?.[0] === "ACTIVE" && found.categoryId?.[0]) {
+          onChange({ categoryId: found.categoryId[0] });
+          setNewCategoryName("");
+          setCategoryNotice(t("events.wizard.categoryExists").replace("{name}", name));
+        } else {
+          setCategoryNotice(t("events.wizard.categoryPending").replace("{name}", name));
+        }
+        return;
+      }
       // The create response is a raw row with no `children` relation loaded — normalize it to the
       // same shape listTree() returns before appending, or the render below crashes on `.children.map`.
       const created = { ...((await res.json()) as Omit<Category, "children">), children: [] };
@@ -109,6 +128,7 @@ export function StepBasics({ data, onChange }: StepProps) {
             onChange={(e) => {
               setNewCategoryName(e.target.value);
               setCategoryAdded(false);
+              setCategoryNotice(null);
             }}
             placeholder={t("events.wizard.addCategoryPlaceholder")}
             className="flex-1 rounded-md border border-border bg-background px-3 py-2 text-sm"
@@ -123,11 +143,17 @@ export function StepBasics({ data, onChange }: StepProps) {
             {t("events.wizard.addDistrictAdd")}
           </Button>
         </div>
-        <p className="text-xs text-muted">
-          {categoryAdded
-            ? t("events.wizard.addCategorySubmitted")
-            : t("events.wizard.addCategory")}
-        </p>
+        {categoryNotice ? (
+          <p role="alert" className="text-xs font-semibold text-danger">
+            {categoryNotice}
+          </p>
+        ) : (
+          <p className="text-xs text-muted">
+            {categoryAdded
+              ? t("events.wizard.addCategorySubmitted")
+              : t("events.wizard.addCategory")}
+          </p>
+        )}
       </div>
     </div>
   );

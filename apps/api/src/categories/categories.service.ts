@@ -7,6 +7,7 @@ import { MAX_CATEGORY_DEPTH } from "@kiro/config";
 import { AuditLogService } from "../audit/audit-log.service";
 import { NotificationsService } from "../notifications/notifications.service";
 import type { CreateCategoryDto } from "./dto/create-category.dto";
+import { categoryKey } from "./category-name";
 import type { UpdateCategoryDto } from "../admin/dto/update-category.dto";
 
 @Injectable()
@@ -108,6 +109,8 @@ export class CategoriesService {
       }
     }
 
+    await this.assertNameIsNew([dto.nameUk, dto.nameEn]);
+
     let slug = slugifyUnique(dto.nameUk);
     // Vanishingly unlikely, but a slug collision is a real constraint we must
     // not 500 on — regenerate once rather than trusting randomness blindly.
@@ -133,7 +136,33 @@ export class CategoriesService {
   }
 
   /**
-   * §76 — merges `sourceId` into `targetCategoryId`: every event/subscription
+   * Refuses a suggestion that is already there, in either language: live, waiting for approval, or merged into another one
+   * (then the answer names that one). Rejected (archived) names may be suggested again. `details` tells the client which
+   * category to offer instead.
+   */
+  private async assertNameIsNew(names: (string | undefined)[]): Promise<void> {
+    const wanted = new Set(names.filter((n): n is string => !!n).map(categoryKey).filter(Boolean));
+    if (wanted.size === 0) throw new ApiException("VALIDATION_ERROR", "Category name must contain letters or digits", 400);
+    const all = await this.prisma.category.findMany({
+      where: { status: { in: ["ACTIVE", "PENDING", "MERGED"] } },
+      select: { id: true, nameUk: true, nameEn: true, status: true, mergedIntoCategoryId: true },
+    });
+    const same = all.filter((c) => wanted.has(categoryKey(c.nameUk)) || wanted.has(categoryKey(c.nameEn)));
+    const rank = { ACTIVE: 0, PENDING: 1, MERGED: 2, HIDDEN: 3, ARCHIVED: 3 };
+    let existing = same.sort((a, b) => rank[a.status] - rank[b.status])[0];
+    if (!existing) return;
+    if (existing.status === "MERGED") existing = all.find((c) => c.id === existing!.mergedIntoCategoryId) ?? existing;
+    throw new ApiException("CATEGORY_ALREADY_EXISTS", `Category "${existing.nameUk}" already exists`, 409, {
+      categoryId: [existing.id],
+      nameUk: [existing.nameUk],
+      nameEn: [existing.nameEn],
+      status: [existing.status],
+    });
+  }
+
+  /**
+   * §76 — merges `sourceId` into `targetCategoryId`: every event (main and
+   * additional category), subscription, saved interest and subcategory
    * pointing at the source is repointed to the target, the source row is
    * kept (never hard-deleted — it may still be referenced historically) and
    * marked MERGED with `mergedIntoCategoryId` set, and affected event owners
@@ -161,10 +190,32 @@ export class CategoriesService {
 
     const merged = await this.prisma.$transaction(async (tx) => {
       await tx.event.updateMany({ where: { categoryId: sourceId }, data: { categoryId: targetCategoryId } });
+
+      // Additional categories: move them over, without listing the target twice on one event (or next to itself as main).
+      const extra = await tx.eventCategory.findMany({ where: { categoryId: sourceId }, select: { eventId: true, createdAt: true } });
+      if (extra.length > 0) {
+        await tx.eventCategory.createMany({ data: extra.map((x) => ({ ...x, categoryId: targetCategoryId })), skipDuplicates: true });
+        await tx.eventCategory.deleteMany({ where: { categoryId: sourceId } });
+      }
+      await tx.eventCategory.deleteMany({ where: { categoryId: targetCategoryId, event: { categoryId: targetCategoryId } } });
+
+      // Someone following both keeps one subscription.
+      const already = await tx.subscription.findMany({ where: { categoryId: targetCategoryId }, select: { userId: true, scope: true, organizerId: true } });
+      for (const s of already) {
+        await tx.subscription.deleteMany({ where: { categoryId: sourceId, userId: s.userId, scope: s.scope, organizerId: s.organizerId } });
+      }
       await tx.subscription.updateMany({
         where: { categoryId: sourceId },
         data: { categoryId: targetCategoryId },
       });
+
+      const interested = await tx.userPreferences.findMany({ where: { preferredCategoryIds: { has: sourceId } }, select: { userId: true, preferredCategoryIds: true } });
+      for (const p of interested) {
+        const ids = [...new Set(p.preferredCategoryIds.map((id) => (id === sourceId ? targetCategoryId : id)))];
+        await tx.userPreferences.update({ where: { userId: p.userId }, data: { preferredCategoryIds: ids } });
+      }
+
+      await tx.category.updateMany({ where: { parentId: sourceId, id: { not: targetCategoryId } }, data: { parentId: targetCategoryId } });
       return tx.category.update({
         where: { id: sourceId },
         data: { status: "MERGED", mergedIntoCategoryId: targetCategoryId },
