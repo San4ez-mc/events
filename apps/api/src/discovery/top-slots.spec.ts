@@ -1,15 +1,15 @@
-import { decodeFeedCursor, encodeFeedCursor, takeFeedPage, type FeedCursor } from "./top-slots";
+import { decodeFeedCursor, encodeFeedCursor, takeFeedPage, visitRandom, type FeedCursor } from "./top-slots";
 import { encodeScoredCursor } from "../common/utils/scored-cursor";
 import { startOfKyivMonth, startOfNextKyivMonth } from "../boosts/kyiv-month";
 
 const items = (prefix: string, n: number) => Array.from({ length: n }, (_, i) => ({ id: `${prefix}${i}`, score: 100 - i }));
 
 /** Reads the whole feed page by page, like the app does. */
-function readAll(tops: { id: string; score: number }[], rest: { id: string; score: number }[], limit: number) {
+function readAll(tops: { id: string; score: number }[], rest: { id: string; score: number }[], limit: number, offset = 0) {
   const seen: string[] = [];
   let cursor: FeedCursor | null = null;
   for (let guard = 0; guard < 50; guard++) {
-    const page = takeFeedPage(tops, rest, cursor, limit, 3);
+    const page = takeFeedPage(tops, rest, cursor, limit, 3, offset);
     seen.push(...page.page.map((p) => (p.isTop ? `T:${p.id}` : p.id)));
     if (!page.hasMore) break;
     cursor = decodeFeedCursor(encodeFeedCursor({ now: 1, served: page.served, top: page.top, rest: page.rest }));
@@ -20,6 +20,20 @@ function readAll(tops: { id: string; score: number }[], rest: { id: string; scor
 describe("TOP slots in the feed", () => {
   it("puts a TOP event at every third card and then carries on with the ordinary ones", () => {
     expect(readAll(items("t", 2), items("r", 5), 20)).toEqual(["T:t0", "r0", "r1", "T:t1", "r2", "r3", "r4"]);
+  });
+
+  it("can put the TOP card second or third in each group, on every page alike", () => {
+    expect(readAll(items("t", 2), items("r", 5), 20, 1)).toEqual(["r0", "T:t0", "r1", "r2", "T:t1", "r3", "r4"]);
+    expect(readAll(items("t", 2), items("r", 5), 2, 2)).toEqual(["r0", "r1", "T:t0", "r2", "r3", "T:t1", "r4"]);
+  });
+
+  it("deals differently on each visit but the same within one", () => {
+    const ids = Array.from({ length: 20 }, (_, i) => `event-${i}`);
+    const order = (visit: string) => [...ids].sort((a, b) => visitRandom(b, visit) - visitRandom(a, visit));
+    expect(order("1000")).toEqual(order("1000"));
+    // Visits a millisecond apart still give unrelated orders, and many different cards get to be first.
+    const firsts = new Set(Array.from({ length: 60 }, (_, i) => order(String(1_796_900_000_000 + i))[0]));
+    expect(firsts.size).toBeGreaterThan(10);
   });
 
   it("keeps the same pattern across pages", () => {

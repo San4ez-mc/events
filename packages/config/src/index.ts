@@ -33,6 +33,11 @@ export const DEFAULT_FEED_PASS_COOLDOWN_DAYS = 30;
 
 /** §58 — deterministic discovery ranking weights (rule-based, no ML). */
 export const DISCOVERY_RANKING_WEIGHTS = {
+  /**
+   * Random 0..shuffleMax added to every event, new on each visit, so the feed doesn't open on the same card every time.
+   * Kept below preferredCity: the viewer's own city still comes first.
+   */
+  shuffleMax: 80,
   preferredCity: 100,
   preferredDistrict: 60,
   preferredCategory: 50,

@@ -138,9 +138,8 @@ describe("Boosts (e2e)", () => {
     expect(second.body.error.code).toBe("BOOST_LIMIT_REACHED");
 
     const feed = await request(app.getHttpServer()).get("/api/v1/discovery").query({ cityIds: kyivCityId }).expect(200);
-    // In a TOP slot (1st, 4th, 7th...; other TOP events in the database may take turns with it).
+    // In a TOP slot: which card of each three it is changes from visit to visit.
     const at = feed.body.items.findIndex((e: { id: string }) => e.id === lifted);
-    expect(at % 3).toBe(0);
     expect(feed.body.items[at]).toMatchObject({ id: lifted, isTop: true });
     expect(feed.body.items.find((e: { id: string }) => e.id === other)?.isTop).toBe(false);
 
@@ -162,7 +161,6 @@ describe("Boosts (e2e)", () => {
     if (seen) expect(seen.isTop).toBe(false);
     const lvivFeed = await request(app.getHttpServer()).get("/api/v1/discovery").query({ cityIds: lvivCityId }).expect(200);
     const lvivAt = lvivFeed.body.items.findIndex((e: { id: string }) => e.id === lvivEvent);
-    expect(lvivAt % 3).toBe(0);
     expect(lvivFeed.body.items[lvivAt]).toMatchObject({ id: lvivEvent, isTop: true });
   });
 

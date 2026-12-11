@@ -9,7 +9,7 @@ import { ApiException } from "../common/exceptions/api.exception";
 import { NotificationsService } from "../notifications/notifications.service";
 import { FriendMatchService } from "../notifications/friend-match.service";
 import { BoostsService, isBoosted } from "../boosts/boosts.service";
-import { decodeFeedCursor, encodeFeedCursor, rotationScore, takeFeedPage } from "./top-slots";
+import { decodeFeedCursor, encodeFeedCursor, takeFeedPage, visitRandom } from "./top-slots";
 import { ageOn } from "../common/utils/age";
 import { buildPublicEventWhere } from "../common/utils/public-event-filters";
 import { EVENT_CARD_INCLUDE, type EventCard } from "../common/utils/event-card-include";
@@ -92,19 +92,24 @@ export class DiscoveryService {
     const viewerCityIds = query.cityIds?.length ? query.cityIds : preferences?.preferredCityId ? [preferences.preferredCityId] : null;
     const topHere = (event: (typeof available)[number]) =>
       isBoosted(event, boostedKeys) && (event.format === "ONLINE" || !viewerCityIds || (event.cityId != null && viewerCityIds.includes(event.cityId)));
-    // TOP events take turns at the first slots: the order changes every few hours, and differs per viewer.
-    const rotationSalt = `${Math.floor(now.getTime() / (3 * 60 * 60 * 1000))}:${userId ?? ""}`;
+    // Every visit deals the cards afresh. `now` travels in the cursor, so later pages of this visit keep the same order.
+    const visit = `${now.getTime()}:${userId ?? ""}`;
     const byScore = (a: { score: number; id: string }, b: { score: number; id: string }) => (b.score !== a.score ? b.score - a.score : a.id.localeCompare(b.id));
     const tops = available
       .filter(topHere)
-      .map((event) => ({ ...event, score: rotationScore(event.id, rotationSalt) }))
+      .map((event) => ({ ...event, score: visitRandom(event.id, visit) }))
       .sort(byScore);
     const rest = available
       .filter((event) => !topHere(event))
-      .map((event) => ({ ...event, score: this.scoreEvent(event, preferences, now, signals.get(event.id), proOwnerIds.has(event.ownerId)) }))
+      .map((event) => ({
+        ...event,
+        score: this.scoreEvent(event, preferences, now, signals.get(event.id), proOwnerIds.has(event.ownerId)) + visitRandom(event.id, visit) * DISCOVERY_RANKING_WEIGHTS.shuffleMax,
+      }))
       .sort(byScore);
 
-    const result = takeFeedPage(tops, rest, cursor, limit, EVENT_BOOST.feedEvery);
+    // A TOP event is one of every three cards, but not always the first: with a single one it opened every visit.
+    const topOffset = Math.floor(visitRandom("top-slot", visit) * EVENT_BOOST.feedEvery);
+    const result = takeFeedPage(tops, rest, cursor, limit, EVENT_BOOST.feedEvery, topOffset);
     const items = await this.socialProof.attach(
       result.page.map(({ score: _score, ...event }) => event),
       userId,

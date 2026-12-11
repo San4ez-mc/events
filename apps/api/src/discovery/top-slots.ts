@@ -1,9 +1,10 @@
+import { createHash } from "node:crypto";
 import { decodeScoredCursor, sliceAfterScoredCursor } from "../common/utils/scored-cursor";
 
 /**
  * The discovery feed is two ranked streams served together: TOP events ("Підняти в ТОП") take every `every`-th card
- * (1st, 4th, 7th... with every = 3) while there are any, ordinary events fill the rest (and the TOP slots once TOP runs
- * out). Each stream keeps its own score/id position in the cursor, plus how many cards were served so far, so the slot
+ * while there are any, ordinary events fill the rest (and the TOP slots once TOP runs out). `offset` says which card of
+ * each group is the TOP one (0 = 1st, 4th, 7th...; 2 = 3rd, 6th, 9th...). Each stream keeps its own score/id position in the cursor, plus how many cards were served so far, so the slot
  * pattern carries across pages and a card swiped away (PASS) between pages shifts nothing.
  */
 export interface FeedCursor {
@@ -43,6 +44,7 @@ export function takeFeedPage<T extends { id: string; score: number }>(
   cursor: FeedCursor | null,
   limit: number,
   every: number,
+  offset = 0,
 ): { page: (T & { isTop: boolean })[]; hasMore: boolean; served: number; top: FeedCursor["top"]; rest: FeedCursor["rest"] } {
   const t = sliceAfterScoredCursor(tops, cursor?.top ? { ...cursor.top, now: null } : null);
   const r = sliceAfterScoredCursor(rest, cursor?.rest ? { ...cursor.rest, now: null } : null);
@@ -53,7 +55,7 @@ export function takeFeedPage<T extends { id: string; score: number }>(
   let ri = 0;
   const page: (T & { isTop: boolean })[] = [];
   while (page.length < limit && (ti < t.length || ri < r.length)) {
-    const topSlot = (served + page.length) % every === 0;
+    const topSlot = (served + page.length) % every === offset;
     if (ti < t.length && (topSlot || ri >= r.length)) {
       const item = t[ti++]!;
       page.push({ ...item, isTop: true });
@@ -67,13 +69,10 @@ export function takeFeedPage<T extends { id: string; score: number }>(
   return { page, hasMore: ti < t.length || ri < r.length, served: served + page.length, top: lastTop, rest: lastRest };
 }
 
-/** A stable 0..1 number per event and time window: TOP events take turns at the first slots instead of one always leading. */
-export function rotationScore(id: string, salt: string): number {
-  let hash = 0x811c9dc5;
-  const text = `${id}:${salt}`;
-  for (let i = 0; i < text.length; i++) {
-    hash ^= text.charCodeAt(i);
-    hash = Math.imul(hash, 0x01000193) >>> 0;
-  }
-  return hash / 0x100000000;
+/**
+ * A 0..1 number that looks random but is the same for the same event and visit, so the pages of one visit agree with each
+ * other while the next visit deals the cards afresh.
+ */
+export function visitRandom(id: string, visit: string): number {
+  return createHash("sha1").update(`${visit}:${id}`).digest().readUInt32BE(0) / 0x100000000;
 }
