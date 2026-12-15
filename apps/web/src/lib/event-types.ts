@@ -98,6 +98,7 @@ export interface EventDetail extends EventSummary {
   registrationDeadline: string | null;
   approvalMode: ApprovalMode;
   ageRestriction: number | null;
+  forKids?: boolean;
   rules: string | null;
   paymentUrl: string | null;
   /** Card / IBAN: the API sends it only to the organizer and to people who are registered. */

@@ -183,6 +183,11 @@ export class UpdateEventDto {
   @Max(99)
   ageRestriction?: number;
 
+  @ApiPropertyOptional({ description: 'Marks the event "for kids" (shown by the "Для дітей" filter).' })
+  @IsOptional()
+  @IsBoolean()
+  forKids?: boolean;
+
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()

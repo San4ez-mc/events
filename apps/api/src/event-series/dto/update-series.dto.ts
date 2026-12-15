@@ -1,6 +1,6 @@
 import { ApiPropertyOptional } from "@nestjs/swagger";
 import { Type } from "class-transformer";
-import { IsIn, IsInt, IsNumber, IsOptional, IsString, IsUUID, Max, MaxLength, Min } from "class-validator";
+import { IsBoolean, IsIn, IsInt, IsNumber, IsOptional, IsString, IsUUID, Max, MaxLength, Min } from "class-validator";
 import type { ApprovalMode, EventPriceType } from "@kiro/types";
 
 /**
@@ -63,6 +63,11 @@ export class UpdateSeriesDto {
   @Min(0)
   @Max(99)
   ageRestriction?: number;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  forKids?: boolean;
 
   @ApiPropertyOptional()
   @IsOptional()

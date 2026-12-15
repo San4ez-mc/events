@@ -1,6 +1,8 @@
 import type { Prisma } from "@prisma/client";
 import type { EventFormat } from "@kiro/types";
 
+const KIDS_CATEGORY_SLUG = "kids";
+
 /** Filter fields shared by the discovery feed (§57) and search (§56) query DTOs. */
 export interface PublicEventFilterParams {
   cityIds?: string[];
@@ -12,6 +14,8 @@ export interface PublicEventFilterParams {
   maxBudget?: number;
   /** §7 "Вік: 18+" — only events restricted to adults. */
   adultsOnly?: boolean;
+  /** "Для дітей" — marked by the organizer, or in the "Для дітей" category (primary or additional). */
+  forKids?: boolean;
   /** §7 "Кількість людей" — bounds on the event capacity (null capacity = unlimited, matches open-ended ranges). */
   capacityMin?: number;
   capacityMax?: number;
@@ -45,6 +49,10 @@ export function buildPublicEventWhere(query: PublicEventFilterParams, now: Date)
     if (query.capacityMax != null) range.lte = query.capacityMax;
     // Unlimited events (capacity null) count as "large" — they fit open-ended ranges only.
     and.push(query.capacityMax == null ? { OR: [{ capacity: range }, { capacity: null }] } : { capacity: range });
+  }
+
+  if (query.forKids) {
+    and.push({ OR: [{ forKids: true }, { category: { slug: KIDS_CATEGORY_SLUG } }, { additionalCategories: { some: { category: { slug: KIDS_CATEGORY_SLUG } } } }] });
   }
 
   // UX §10 — an event can have additional (non-primary) categories; a category filter matches either.

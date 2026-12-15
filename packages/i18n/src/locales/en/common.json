@@ -270,7 +270,9 @@
       "confirmNotify": "You changed the date or place. Everyone who has already registered will be notified. Continue?",
       "coverNudgeNext": "Add a cover on the next step: events with a photo get opened and registered for more often.",
       "coverNudge": "This event has no cover yet. With one it gets opened and registered for more often.",
-      "coverAdd": "Add a cover"
+      "coverAdd": "Add a cover",
+      "forKids": "For kids",
+      "forKidsHint": "Mark it if the event suits children: the “For kids” filter on the home page and in search will show it."
     },
     "actions": {
       "save": "Save",
@@ -1409,7 +1411,8 @@
     "availability": "Spots",
     "availabilityAll": "All",
     "availabilityFree": "Spots available",
-    "resetDone": "Reset ✓"
+    "resetDone": "Reset ✓",
+    "ageKids": "For kids"
   },
   "create": {
     "subtitle": "Create an event in a few steps",

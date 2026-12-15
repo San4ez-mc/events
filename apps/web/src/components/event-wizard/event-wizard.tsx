@@ -50,6 +50,7 @@ function toWizardData(event: EventDetail): WizardData {
       ? toLocalInputValue(event.registrationDeadline)
       : "",
     adultsOnly: (event.ageRestriction ?? 0) >= 18,
+    forKids: !!event.forKids,
     rules: event.rules ?? "",
     paymentUrl: event.paymentUrl ?? "",
     paymentDetails: event.paymentDetails ?? "",
@@ -101,6 +102,7 @@ function toUpdatePayload(data: WizardData): Record<string, unknown> {
       ? new Date(data.registrationDeadline).toISOString()
       : undefined,
     ageRestriction: data.adultsOnly ? 18 : 0,
+    forKids: data.forKids && !data.adultsOnly,
     rules: data.rules || undefined,
     paymentUrl:
       data.priceType !== "FREE" && data.paymentUrl

@@ -92,6 +92,7 @@ export function SearchPageContent() {
     { key: "tomorrow", label: t("filters.dateTomorrow"), on: filters.datePreset === "tomorrow", next: { ...filters, datePreset: filters.datePreset === "tomorrow" ? ("any" as const) : ("tomorrow" as const), dateFrom: "", dateTo: "" } },
     { key: "weekend", label: t("filters.dateWeekend"), on: filters.datePreset === "weekend", next: { ...filters, datePreset: filters.datePreset === "weekend" ? ("any" as const) : ("weekend" as const), dateFrom: "", dateTo: "" } },
     { key: "free", label: t("common.free"), on: filters.freeOnly, next: { ...filters, freeOnly: !filters.freeOnly } },
+    { key: "kids", label: t("filters.ageKids"), on: !!filters.forKids, next: { ...filters, forKids: !filters.forKids, adultsOnly: false } },
   ];
   const chipClass = (on: boolean) =>
     `inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 py-2 text-[13px] font-bold ${on ? "accent-gradient border-transparent text-white" : "border-border text-foreground"}`;

@@ -390,12 +390,13 @@ export function FiltersSheet({ visible, filters, onApply, onClose }: { visible: 
 
             <Section title={t("filters.age")}>
               <Chips
-                value={draft.adultsOnly ? "adults" : "all"}
+                value={draft.adultsOnly ? "adults" : draft.forKids ? "kids" : "all"}
                 options={[
                   { value: "all", label: t("filters.ageAll") },
+                  { value: "kids", label: t("filters.ageKids") },
                   { value: "adults", label: t("filters.ageAdults") },
                 ]}
-                onChange={(v) => set({ adultsOnly: v === "adults" })}
+                onChange={(v) => set({ adultsOnly: v === "adults", forKids: v === "kids" })}
               />
             </Section>
 

@@ -170,6 +170,8 @@ export class EventsService {
 
     const updateData: Prisma.EventUncheckedUpdateInput = {
       ...data,
+      // "Для дітей" and 18+ exclude each other.
+      ...(dto.ageRestriction != null && dto.ageRestriction >= 18 ? { forKids: false } : {}),
       ...(slug ? { slug } : {}),
       addressDetails: dto.addressDetails as Prisma.InputJsonValue | undefined,
       startsAt: dto.startsAt ? new Date(dto.startsAt) : undefined,
@@ -682,6 +684,7 @@ export class EventsService {
           externalRegistrationUrl: source.externalRegistrationUrl,
           approvalMode: source.approvalMode,
           ageRestriction: source.ageRestriction,
+          forKids: source.forKids,
           rules: source.rules,
           priceType: source.priceType,
           price: source.price,

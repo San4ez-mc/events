@@ -42,6 +42,7 @@ export interface WizardData {
   visibility: EventVisibility;
   registrationDeadline: string; // datetime-local value
   adultsOnly: boolean;
+  forKids: boolean;
   rules: string;
   paymentUrl: string;
   paymentDetails: string;
@@ -78,6 +79,7 @@ export const EMPTY_WIZARD_DATA: WizardData = {
   visibility: "PUBLIC",
   registrationDeadline: "",
   adultsOnly: false,
+  forKids: false,
   rules: "",
   paymentUrl: "",
   paymentDetails: "",

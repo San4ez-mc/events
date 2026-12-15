@@ -66,6 +66,7 @@ interface EventDetail {
   priceOptions?: { id: string; name: string; price: number | string; capacity: number | null }[];
   visibility: "PUBLIC" | "PRIVATE";
   ageRestriction: number | null;
+  forKids?: boolean;
   rules: string | null;
   paymentUrl: string | null;
   paymentDetails?: string | null;
@@ -100,6 +101,7 @@ interface Form {
   packages: { id?: string; name: string; price: string; capacity: number | null }[];
   visibility: "PUBLIC" | "PRIVATE";
   adultsOnly: boolean;
+  forKids: boolean;
   rules: string;
   paymentUrl: string;
   paymentDetails: string;
@@ -183,6 +185,7 @@ const INITIAL: Form = {
   packages: [],
   visibility: "PUBLIC",
   adultsOnly: false,
+  forKids: false,
   rules: "",
   paymentUrl: "",
   paymentDetails: "",
@@ -400,6 +403,7 @@ export function CreateEventFlow({ editEventId }: { editEventId?: string } = {}) 
           packages: (e.priceOptions ?? []).map((o) => ({ id: o.id, name: o.name, price: String(Number(o.price)), capacity: o.capacity })),
           visibility: e.visibility,
           adultsOnly: (e.ageRestriction ?? 0) >= 18,
+          forKids: !!e.forKids,
           rules: e.rules ?? "",
           paymentUrl: e.paymentUrl ?? "",
           paymentDetails: e.paymentDetails ?? "",
@@ -565,6 +569,7 @@ export function CreateEventFlow({ editEventId }: { editEventId?: string } = {}) 
         externalRegistrationUrl: form.registrationMode === "EXTERNAL" ? normalizeUrl(form.externalRegistrationUrl) : undefined,
         visibility: form.visibility,
         ageRestriction: form.adultsOnly ? 18 : 0,
+        forKids: form.forKids && !form.adultsOnly,
         rules: form.rules.trim() || undefined,
         paymentUrl: form.priceType !== "FREE" && form.paymentUrl.trim() ? form.paymentUrl.trim() : undefined,
         // Sent even when empty, so clearing the field (or making the event free) removes the details.
@@ -1239,8 +1244,19 @@ export function CreateEventFlow({ editEventId }: { editEventId?: string } = {}) 
                       { value: "no" as const, label: t("common.no") },
                       { value: "yes" as const, label: "18+" },
                     ]}
-                    onChange={(v) => set({ adultsOnly: v === "yes" })}
+                    onChange={(v) => set(v === "yes" ? { adultsOnly: true, forKids: false } : { adultsOnly: false })}
                   />
+                </Section>
+                <Section title={t("events.wizard.forKids")}>
+                  <Chips
+                    value={form.forKids ? "yes" : "no"}
+                    options={[
+                      { value: "no" as const, label: t("common.no") },
+                      { value: "yes" as const, label: t("common.yes") },
+                    ]}
+                    onChange={(v) => set(v === "yes" ? { forKids: true, adultsOnly: false } : { forKids: false })}
+                  />
+                  <Text style={styles.muted}>{t("events.wizard.forKidsHint")}</Text>
                 </Section>
                 <Field label={t("events.wizard.rules")}>
                   <TextInput value={form.rules} onChangeText={(v) => set({ rules: v })} style={[styles.input, styles.multiline]} multiline maxLength={10000} placeholderTextColor={colors.muted} />

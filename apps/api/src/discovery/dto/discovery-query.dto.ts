@@ -62,6 +62,12 @@ export class DiscoveryQueryDto {
   @IsBoolean()
   adultsOnly?: boolean;
 
+  @ApiPropertyOptional({ description: 'Only events for children: marked "for kids" or in the "Для дітей" category' })
+  @IsOptional()
+  @Transform(({ value }) => value === "true" || value === true)
+  @IsBoolean()
+  forKids?: boolean;
+
   @ApiPropertyOptional({ description: "Only events that still have free spots" })
   @IsOptional()
   @Transform(({ value }) => value === "true" || value === true)

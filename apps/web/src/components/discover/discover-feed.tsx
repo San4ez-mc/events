@@ -435,6 +435,7 @@ export function DiscoverFeed() {
     { key: "today", label: t("filters.dateToday"), on: filters.datePreset === "today", next: { ...filters, datePreset: filters.datePreset === "today" ? ("any" as const) : ("today" as const) } },
     { key: "weekend", label: t("filters.dateWeekend"), on: filters.datePreset === "weekend", next: { ...filters, datePreset: filters.datePreset === "weekend" ? ("any" as const) : ("weekend" as const) } },
     { key: "free", label: t("common.free"), on: filters.freeOnly, next: { ...filters, freeOnly: !filters.freeOnly } },
+    { key: "kids", label: t("filters.ageKids"), on: !!filters.forKids, next: { ...filters, forKids: !filters.forKids, adultsOnly: false } },
   ];
 
   return (

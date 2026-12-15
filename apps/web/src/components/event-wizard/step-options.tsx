@@ -95,7 +95,20 @@ export function StepOptions({ data, onChange }: StepProps) {
           type="checkbox"
           className="h-5 w-5 accent-[var(--accent-from)]"
           checked={data.adultsOnly}
-          onChange={(e) => onChange({ adultsOnly: e.target.checked })}
+          onChange={(e) => onChange(e.target.checked ? { adultsOnly: true, forKids: false } : { adultsOnly: false })}
+        />
+      </label>
+
+      <label className="flex items-center justify-between gap-4 text-sm">
+        <span>
+          <span className="font-medium">{t("events.wizard.forKids")}</span>
+          <span className="block text-xs text-muted">{t("events.wizard.forKidsHint")}</span>
+        </span>
+        <input
+          type="checkbox"
+          className="h-5 w-5 accent-[var(--accent-from)]"
+          checked={data.forKids}
+          onChange={(e) => onChange(e.target.checked ? { forKids: true, adultsOnly: false } : { forKids: false })}
         />
       </label>
 

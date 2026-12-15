@@ -638,6 +638,9 @@ model Event {
   /// Minimum age to attend, e.g. 18. Null = no restriction (UX doc §23, §41 — "усі/18+").
   ageRestriction Int?
 
+  /// The organizer's "Для дітей" mark: the event suits children. The "for kids" filter also takes events in the "Для дітей" category.
+  forKids Boolean @default(false)
+
   rules String? @db.Text
 
   /// Simple single price. Multiple ticket tiers (event_price_options, §24)

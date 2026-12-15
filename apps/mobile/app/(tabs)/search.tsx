@@ -144,6 +144,7 @@ export default function SearchScreen() {
         {chip(t("discover.tomorrow"), filters.datePreset === "tomorrow", () => toggleDate("tomorrow"))}
         {chip(t("search.weekend"), filters.datePreset === "weekend", () => toggleDate("weekend"))}
         {chip(t("search.free"), filters.freeOnly, () => quick({ freeOnly: !filters.freeOnly }))}
+        {chip(t("filters.ageKids"), !!filters.forKids, () => quick({ forKids: !filters.forKids, adultsOnly: false }))}
         {active > 0 && chip(t("search.clearFilters"), false, () => applyFilters(EMPTY_FILTERS), "close-circle-outline")}
       </ScrollView>
 
