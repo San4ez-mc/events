@@ -811,7 +811,18 @@
       "cancel": "Примусово скасувати",
       "testBadge": "ТЕСТ",
       "markTest": "Позначити як тестову",
-      "unmarkTest": "Зняти позначку тест"
+      "unmarkTest": "Зняти позначку тест",
+      "stats": {
+        "impressions": "Показів у стрічці",
+        "views": "Відкриттів сторінки події",
+        "registrations": "Реєстрацій",
+        "saves": "Збережень",
+        "shares": "Поширень",
+        "ticketClicks": "Кліків «квитки / реєстрація на сайті»",
+        "viewsShort": "відкр.",
+        "registrationsShort": "рег.",
+        "ticketClicksShort": "квитки"
+      }
     },
     "categories": {
       "title": "Злиття категорій",

@@ -811,7 +811,18 @@
       "cancel": "Force cancel",
       "testBadge": "TEST",
       "markTest": "Mark as test",
-      "unmarkTest": "Unmark as test"
+      "unmarkTest": "Unmark as test",
+      "stats": {
+        "impressions": "Feed impressions",
+        "views": "Event page opens",
+        "registrations": "Registrations",
+        "saves": "Saves",
+        "shares": "Shares",
+        "ticketClicks": "Ticket / external registration clicks",
+        "viewsShort": "opens",
+        "registrationsShort": "reg.",
+        "ticketClicksShort": "tickets"
+      }
     },
     "categories": {
       "title": "Category merge",

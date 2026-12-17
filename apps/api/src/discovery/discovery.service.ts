@@ -80,7 +80,9 @@ export class DiscoveryService {
     // here (inherited from the `candidates` query), so keeping the first row per key keeps the
     // soonest occurrence. Non-recurring events (seriesId null) key on their own id so they never
     // collide with each other — Postgres DISTINCT would otherwise treat all those NULLs as equal.
-    const deduped = this.dedupeSeriesOccurrences(inWindow);
+    // (A tour is one series across several cities: the viewer sees the date in their own city when there is one.)
+    const viewerCityIds = query.cityIds?.length ? query.cityIds : preferences?.preferredCityId ? [preferences.preferredCityId] : null;
+    const deduped = this.dedupeSeriesOccurrences(inWindow, viewerCityIds);
     const [signals, proOwnerIds, boostedKeys] = await Promise.all([
       this.loadRankingSignals(deduped.map((e) => e.id), userId),
       this.loadProOwnerIds(deduped.map((e) => e.ownerId)),
@@ -89,7 +91,6 @@ export class DiscoveryService {
     const available = deduped.filter((event) => !query.availableOnly || event.capacity == null || (signals.get(event.id)?.registered ?? 0) < event.capacity);
 
     // TOP events go to the TOP slots only for viewers in their city (or anywhere, for online ones); elsewhere they rank as usual.
-    const viewerCityIds = query.cityIds?.length ? query.cityIds : preferences?.preferredCityId ? [preferences.preferredCityId] : null;
     const topHere = (event: (typeof available)[number]) =>
       isBoosted(event, boostedKeys) && (event.format === "ONLINE" || !viewerCityIds || (event.cityId != null && viewerCityIds.includes(event.cityId)));
     // Every visit deals the cards afresh. `now` travels in the cursor, so later pages of this visit keep the same order.
@@ -122,17 +123,20 @@ export class DiscoveryService {
     };
   }
 
-  /** Keeps only the earliest-starting occurrence per `seriesId` (see call site for why). */
-  private dedupeSeriesOccurrences<T extends { id: string; seriesId: string | null }>(events: T[]): T[] {
-    const seen = new Set<string>();
-    const result: T[] = [];
+  /**
+   * Keeps one occurrence per `seriesId` (see call site for why): the earliest one, or, when the series runs in several cities
+   * (a tour), the earliest one in the viewer's city if there is such a date.
+   */
+  private dedupeSeriesOccurrences<T extends { id: string; seriesId: string | null; cityId: string | null }>(events: T[], viewerCityIds: string[] | null): T[] {
+    const inViewerCity = (event: T) => event.cityId != null && !!viewerCityIds?.includes(event.cityId);
+    const chosen = new Map<string, T>();
     for (const event of events) {
       const key = event.seriesId ?? event.id;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      result.push(event);
+      const current = chosen.get(key);
+      if (!current || (!inViewerCity(current) && inViewerCity(event))) chosen.set(key, event);
     }
-    return result;
+    // `events` is startsAt-ascending: keep that order for the rows that survived.
+    return events.filter((event) => chosen.get(event.seriesId ?? event.id) === event);
   }
 
   /** §59 — records a swipe-left (PASS) or swipe-right/tap (OPEN). */

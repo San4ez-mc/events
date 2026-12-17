@@ -21,6 +21,7 @@ export interface AdminUserDetail extends AdminUserSummary {
 
 export interface AdminEventListItem extends EventSummary {
   owner: { id: string; name: string | null; nickname: string | null; email: string };
+  stats?: { impressions: number; views: number; saves: number; shares: number; ticketClicks: number; registrations: number };
 }
 
 export interface ModerationCase {

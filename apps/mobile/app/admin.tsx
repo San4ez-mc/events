@@ -127,6 +127,7 @@ interface AdminEvent {
   startsAt: string | null;
   isTest: boolean;
   owner: { id: string; name: string | null; nickname: string | null; email: string };
+  stats?: { impressions: number; views: number; saves: number; shares: number; ticketClicks: number; registrations: number };
 }
 interface AdminOrder {
   id: string;
@@ -885,6 +886,11 @@ export default function AdminScreen() {
                   {e.owner.name ?? e.owner.nickname ?? e.owner.email} · {t(`enums.status.${e.status}`) === `enums.status.${e.status}` ? e.status : t(`enums.status.${e.status}`)}
                 </Text>
                 {e.startsAt && <Text style={styles.muted}>{formatShortDateTime(e.startsAt)}</Text>}
+                {e.stats && (
+                  <Text style={styles.muted}>
+                    {`👁 ${e.stats.impressions} · ${t("admin.events.stats.viewsShort")} ${e.stats.views} · ${t("admin.events.stats.registrationsShort")} ${e.stats.registrations} · ♥ ${e.stats.saves} · ↗ ${e.stats.shares} · ${t("admin.events.stats.ticketClicksShort")} ${e.stats.ticketClicks}`}
+                  </Text>
+                )}
                 <View style={styles.actions}>
                   {e.status !== "CANCELLED" && (
                     <Button title={t("admin.events.cancel")} variant="danger" loading={busy === e.id} onPress={() => confirmCancelEvent(e.id)} style={styles.small} />

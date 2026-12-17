@@ -15,6 +15,8 @@ import type { ExternalEvent, ParseResult } from "./types";
 export const EXTERNAL_ORGANIZER_EMAIL = "external-organizer@listings.kiro.invalid";
 const EXTERNAL_ORGANIZER_NAME = "Зовнішній організатор";
 const EXTERNAL_ORGANIZER_BIO = "Події з відкритих джерел. Реєстрація й квитки — на сайті організатора: кнопка на сторінці події веде на нього.";
+/** From this many upcoming imported events with one title they are merged into one recurring event. */
+const TOUR_MIN_EVENTS = 4;
 const USER_AGENT = "KiroAfishaBot/1.0 (+https://kiro.fineko.space)";
 
 interface SourceConfig {
@@ -205,6 +207,7 @@ export class EventImportService {
         const slug = await this.publish(ownerId, ev, city.id, categoryId);
         known.add(ref);
         report.created.push({ title: ev.title, city: city.nameUk, startsAt: ev.startsAt.toISOString(), slug });
+        await this.groupSameTitle(ownerId, ev.title).catch((err) => this.logger.warn(`Grouping "${ev.title}" failed: ${(err as Error).message}`));
       } catch (err) {
         this.logger.warn(`Import of ${url} failed: ${(err as Error).message}`);
         report.failed.push({ url, error: (err as Error).message });
@@ -212,6 +215,43 @@ export class EventImportService {
     }
     report.nextOffset = i;
     return report;
+  }
+
+  /**
+   * A tour (the same show in several cities) or a run of dates: from `minEvents` upcoming events with one title the imported
+   * ones become one recurring event (a series), so the feed shows a single card instead of a dozen.
+   * Returns how many events were put into a series.
+   */
+  async groupSameTitle(ownerId: string, title: string, minEvents = TOUR_MIN_EVENTS): Promise<number> {
+    const events = await this.prisma.event.findMany({
+      where: { ownerId, title: { equals: title, mode: "insensitive" }, status: "PUBLISHED", source: { not: null }, startsAt: { gt: new Date() } },
+      orderBy: { startsAt: "asc" },
+      select: { id: true, seriesId: true },
+    });
+    if (events.length < minEvents) return 0;
+    const loose = events.filter((e) => !e.seriesId);
+    if (!loose.length) return 0;
+    let seriesId = events.find((e) => e.seriesId)?.seriesId ?? null;
+    if (!seriesId) {
+      const series = await this.prisma.eventSeries.create({
+        data: { ownerId, recurrenceType: "WEEKLY", recurrenceRuleJson: { interval: 1, imported: true }, templateEventId: events[0]!.id },
+      });
+      seriesId = series.id;
+    }
+    await this.prisma.event.updateMany({ where: { id: { in: loose.map((e) => e.id) } }, data: { seriesId } });
+    return loose.length;
+  }
+
+  /** Runs `groupSameTitle` over everything imported so far (used once for the events that came in before it existed). */
+  async groupAllSameTitle(minEvents = TOUR_MIN_EVENTS): Promise<{ title: string; grouped: number }[]> {
+    const ownerId = await this.ensureExternalOrganizer();
+    const titles = await this.prisma.$queryRaw<{ title: string }[]>`
+      SELECT min(title) AS title FROM events
+      WHERE "ownerId" = ${ownerId}::uuid AND status = 'PUBLISHED' AND source IS NOT NULL AND "startsAt" > now()
+      GROUP BY lower(title) HAVING count(*) >= ${minEvents}`;
+    const done: { title: string; grouped: number }[] = [];
+    for (const { title } of titles) done.push({ title, grouped: await this.groupSameTitle(ownerId, title, minEvents) });
+    return done;
   }
 
   private async publish(ownerId: string, ev: ExternalEvent, cityId: string, categoryId: string): Promise<string> {

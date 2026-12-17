@@ -63,6 +63,16 @@ export default function AdminEventsPage() {
                   <p className="truncate text-xs text-muted">
                     {event.owner.name ?? event.owner.nickname ?? event.owner.email}
                   </p>
+                  {event.stats && (
+                    <p className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted">
+                      <span title={t("admin.events.stats.impressions")}>👁 {event.stats.impressions}</span>
+                      <span title={t("admin.events.stats.views")}>{t("admin.events.stats.viewsShort")} {event.stats.views}</span>
+                      <span title={t("admin.events.stats.registrations")}>{t("admin.events.stats.registrationsShort")} {event.stats.registrations}</span>
+                      <span title={t("admin.events.stats.saves")}>♥ {event.stats.saves}</span>
+                      <span title={t("admin.events.stats.shares")}>↗ {event.stats.shares}</span>
+                      <span title={t("admin.events.stats.ticketClicks")}>{t("admin.events.stats.ticketClicksShort")} {event.stats.ticketClicks}</span>
+                    </p>
+                  )}
                 </div>
                 <span className="shrink-0 text-xs text-muted">{tEnum(t, "status", event.status)}</span>
               </Link>

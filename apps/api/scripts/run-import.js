@@ -9,7 +9,9 @@ const { EventImportService } = require("../dist/src/integrations/import/event-im
   const [source, optionsJson] = process.argv.slice(2);
   if (!source) throw new Error("usage: node scripts/run-import.js <source> ['{json options}']");
   const app = await NestFactory.createApplicationContext(AppModule, { logger: ["error", "warn"] });
-  const report = await app.get(EventImportService, { strict: false }).run(source, optionsJson ? JSON.parse(optionsJson) : {});
+  const service = app.get(EventImportService, { strict: false });
+  // `node scripts/run-import.js group` merges already imported events with one title (4+) into recurring events.
+  const report = source === "group" ? await service.groupAllSameTitle(optionsJson ? JSON.parse(optionsJson).min : undefined) : await service.run(source, optionsJson ? JSON.parse(optionsJson) : {});
   console.log(JSON.stringify(report, null, 2));
   await app.close();
   process.exit(0);
