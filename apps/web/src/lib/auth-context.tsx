@@ -5,9 +5,11 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import type { UserRole } from "@kiro/types";
 import { api, refreshAccessToken, setAccessToken } from "./api-client";
 import { captureInviteCode, clearInviteCode, readInviteCode } from "./invite-code";
+import { captureAttribution, clearAttribution, readAttribution } from "./attribution";
 
 // A "?ref=<code>" on any page (the landing page's links carry it) is remembered for the sign-up.
 captureInviteCode();
+captureAttribution();
 
 export interface SessionUser {
   id: string;
@@ -79,7 +81,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       method: "POST",
       headers: { "Content-Type": "application/json", "X-Client-Platform": "web" },
       credentials: "include",
-      body: JSON.stringify({ idToken, referralCode: readInviteCode() }),
+      body: JSON.stringify({ idToken, referralCode: readInviteCode(), attribution: readAttribution() }),
     });
     const body = await res.json();
     if (!res.ok) throw new ApiRequestError(body);
@@ -94,13 +96,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         method: "POST",
         headers: { "Content-Type": "application/json", "X-Client-Platform": "web" },
         credentials: "include",
-        body: JSON.stringify({ ...input, referralCode: readInviteCode() }),
+        body: JSON.stringify({ ...input, referralCode: readInviteCode(), attribution: readAttribution() }),
       });
       const body = await res.json();
       if (!res.ok) throw new ApiRequestError(body);
       setAccessToken(body.accessToken);
       setUser(body.user);
       clearInviteCode();
+      clearAttribution();
       captureEvent("sign_up", { method: "email" });
     },
     [],

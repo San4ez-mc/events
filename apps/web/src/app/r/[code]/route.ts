@@ -1,5 +1,6 @@
 import { INVITE_COOKIE, INVITE_MAX_AGE_SECONDS, deviceOf, inviteCookieDomain, isRobot, normalizeInviteCode } from "@/lib/invite-code";
 import { visitorIpHeader } from "@/lib/visitor-ip";
+import { ATTRIBUTION_COOKIE, ATTRIBUTION_MAX_AGE_SECONDS, attributionCookieValue } from "@/lib/attribution";
 
 /**
  * A personal invitation link: kiro.fineko.space/r/<code>.
@@ -30,6 +31,11 @@ export async function GET(request: Request, { params }: { params: Promise<{ code
   const publicHost = (request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? "").split(":")[0]!;
   const domain = inviteCookieDomain(publicHost);
   const headers = new Headers({ Location: landing.toString() });
-  if (!robot) headers.append("Set-Cookie", `${INVITE_COOKIE}=${code}; Max-Age=${INVITE_MAX_AGE_SECONDS}; Path=/; SameSite=Lax${domain ? `; Domain=${domain}; Secure` : ""}`);
+  if (!robot) {
+    const where = `Path=/; SameSite=Lax${domain ? `; Domain=${domain}; Secure` : ""}`;
+    headers.append("Set-Cookie", `${INVITE_COOKIE}=${code}; Max-Age=${INVITE_MAX_AGE_SECONDS}; ${where}`);
+    // The sign-ups that come through an invitation are tagged the same way as the ads, so they group as source "invite".
+    headers.append("Set-Cookie", `${ATTRIBUTION_COOKIE}=${attributionCookieValue({ utm_source: "invite", utm_medium: "referral" })}; Max-Age=${ATTRIBUTION_MAX_AGE_SECONDS}; ${where}`);
+  }
   return new Response(null, { status: 302, headers });
 }

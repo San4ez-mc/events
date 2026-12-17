@@ -44,6 +44,9 @@ const envSchema = z.object({
   /** Shared secret for the FINEKO Flows "organizer onboarding" funnel (POST /integrations/bot/event-draft). Unset = endpoint disabled. */
   BOT_INTEGRATION_KEY: z.string().min(24).optional(),
 
+  /** Read-only key for the shared analytics export (GET /analytics-export/*, header x-analytics-key). Unset = the export is off. */
+  ANALYTICS_API_KEY: z.string().min(32).optional(),
+
   INITIAL_SUPERADMIN_EMAIL: z.string().email().optional(),
 
   // Optional — falls back to logging emails instead of sending (dev/staging default).

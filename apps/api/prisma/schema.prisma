@@ -113,6 +113,16 @@ model User {
   /// The log behind those counters: one row per counted open / download press of this person's link.
   inviteEvents InviteEvent[]
 
+  /// Where the sign-up came from: the UTM tags of the link (ads, posts, invitations) and the ad click id, kept from the first
+  /// visit / install until the person signed up. Null = no tags (typed the address, store search, an old link).
+  utmSource      String?
+  utmMedium      String?
+  utmCampaign    String?
+  utmContent     String?
+  adClickId      String?
+  /// "web" or "android".
+  signupPlatform String?
+
   socialLinks              UserSocialLink[]
   preferences              UserPreferences?
   devices                  UserDevice[]

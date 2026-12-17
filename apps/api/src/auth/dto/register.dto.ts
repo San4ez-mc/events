@@ -1,4 +1,6 @@
 import { ApiPropertyOptional, ApiProperty } from "@nestjs/swagger";
+import { Type } from "class-transformer";
+import { AttributionDto } from "./attribution.dto";
 import {
   IsEmail,
   IsIn,
@@ -8,6 +10,7 @@ import {
   MaxLength,
   MinLength,
   ValidateIf,
+  ValidateNested,
 } from "class-validator";
 
 export class RegisterDto {
@@ -46,4 +49,10 @@ export class RegisterDto {
   @IsString()
   @MaxLength(20)
   referralCode?: string;
+
+  @ApiPropertyOptional({ type: AttributionDto, description: "Where the person came from (UTM tags, ad click id, platform)" })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => AttributionDto)
+  attribution?: AttributionDto;
 }

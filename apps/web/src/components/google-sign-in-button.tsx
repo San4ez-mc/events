@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useAuth, ApiRequestError } from "@/lib/auth-context";
 import { useTranslations } from "@/lib/locale-context";
 import { readInviteCode } from "@/lib/invite-code";
+import { attributionQuery, parseAttribution, ATTRIBUTION_COOKIE } from "@/lib/attribution";
 
 const CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
 const GSI_SRC = "https://accounts.google.com/gsi/client";
@@ -123,6 +124,13 @@ export function GoogleSignInButton({ onSuccess }: { onSuccess: () => void }) {
     const url = new URL(window.location.href);
     const ref = readInviteCode();
     if (ref && !url.searchParams.get("ref")) url.searchParams.set("ref", ref);
+    // The ad tags go along too, for the same reason.
+    try {
+      const saved = parseAttribution(decodeURIComponent(window.localStorage.getItem(ATTRIBUTION_COOKIE) ?? ""));
+      for (const [key, value] of new URLSearchParams(attributionQuery(saved))) if (!url.searchParams.get(key)) url.searchParams.set(key, value);
+    } catch {
+      // No saved tags: nothing to add.
+    }
     try {
       await navigator.clipboard.writeText(url.toString());
       setCopied(true);

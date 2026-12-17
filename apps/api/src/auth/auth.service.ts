@@ -11,6 +11,7 @@ import { TokenService } from "./token.service";
 import { GoogleTokenVerifier } from "./google-token.verifier";
 import type { RegisterDto } from "./dto/register.dto";
 import type { LoginDto } from "./dto/login.dto";
+import { attributionColumns, type AttributionDto } from "./dto/attribution.dto";
 import { randomUUID } from "node:crypto";
 import { InvitesService, normalizeInviteCode } from "../invites/invites.service";
 
@@ -74,6 +75,7 @@ export class AuthService {
         locale: dto.locale ?? "uk",
         preferences: { create: {} },
         ...(inviterId ? { referredById: inviterId, referredAt: new Date() } : {}),
+        ...attributionColumns(dto.attribution),
       },
     });
 
@@ -128,7 +130,7 @@ export class AuthService {
     return inviter && inviter.status === "ACTIVE" ? inviter.id : null;
   }
 
-  async loginWithGoogle(idToken: string, referralCode?: string, ip?: string): Promise<{ user: SafeUser; tokens: AuthTokens }> {
+  async loginWithGoogle(idToken: string, referralCode?: string, ip?: string, attribution?: AttributionDto): Promise<{ user: SafeUser; tokens: AuthTokens }> {
     await this.flags.assertEnabled("SOCIAL_LOGIN");
     const identity = await this.googleTokenVerifier.verify(idToken);
     if (!identity.emailVerified) {
@@ -146,6 +148,7 @@ export class AuthService {
       user = await this.prisma.user.create({
         data: {
           ...(inviterId ? { referredById: inviterId, referredAt: new Date() } : {}),
+          ...attributionColumns(attribution),
           email: identity.email,
           passwordHash,
           name: identity.name,

@@ -3,7 +3,7 @@ import type { UserRole } from "@kiro/types";
 import { API_URL, getAccessToken, refreshAccessToken, setAccessToken } from "./api-client";
 import { captureEvent, identifyUser, isInternalAccount } from "./product-analytics";
 import { setStoredRefreshToken } from "./token-storage";
-import { clearStoredInviteCode, readStoredInviteCode } from "./install-referrer";
+import { clearStoredInviteCode, readStoredAttribution, readStoredInviteCode } from "./install-referrer";
 
 export interface SessionUser {
   id: string;
@@ -72,7 +72,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const res = await fetch(`${API_URL}/api/v1/auth/google`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ idToken, referralCode: (await readStoredInviteCode()) ?? undefined }),
+      body: JSON.stringify({ idToken, referralCode: (await readStoredInviteCode()) ?? undefined, attribution: await readStoredAttribution() }),
     });
     const body = await res.json();
     if (!res.ok) throw new ApiRequestError(body);
@@ -88,7 +88,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const res = await fetch(`${API_URL}/api/v1/auth/register`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...input, referralCode: input.referralCode || (await readStoredInviteCode()) || undefined }),
+        body: JSON.stringify({ ...input, referralCode: input.referralCode || (await readStoredInviteCode()) || undefined, attribution: await readStoredAttribution() }),
       });
       const body = await res.json();
       if (!res.ok) throw new ApiRequestError(body);

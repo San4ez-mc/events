@@ -62,6 +62,10 @@ export interface DailyReport {
   days: string[];
   series: {
     newUsers: number[];
+    /** People who published their first event of their own (not imported) that day. */
+    newOrganizers: number[];
+    /** Lifts to the TOP started that day. */
+    boosts: number[];
     registrations: number[];
     /** Listings published by organizers in the app (and the Telegram bot). */
     placementsApp: number[];
@@ -153,7 +157,7 @@ export class GrowthService {
   async getDaily(range: DateRange): Promise<DailyReport> {
     const { start, end } = range;
     const kyivDay = Prisma.sql`'Europe/Kyiv'`;
-    const [users, registrations, listings, actions] = await Promise.all([
+    const [users, registrations, listings, actions, organizers, boosts] = await Promise.all([
       this.prisma.$queryRaw<{ d: string; n: number }[]>(Prisma.sql`
         SELECT to_char("createdAt" AT TIME ZONE ${kyivDay}, 'YYYY-MM-DD') AS d, count(*)::int AS n
         FROM users WHERE "createdAt" >= ${start} AND "createdAt" < ${end} AND email NOT LIKE ${`%${LISTING_DOMAIN}`}
@@ -172,18 +176,31 @@ export class GrowthService {
         FROM event_analytics_events
         WHERE "createdAt" >= ${start} AND "createdAt" < ${end} AND action::text IN ('VIEW', 'SAVE', 'PAYMENT_LINK_CLICK', 'SHARE', 'SHARE_IMAGE')
         GROUP BY 1, 2`),
+      this.prisma.$queryRaw<{ d: string; n: number }[]>(Prisma.sql`
+        SELECT to_char(first AT TIME ZONE ${kyivDay}, 'YYYY-MM-DD') AS d, count(*)::int AS n
+        FROM (SELECT "ownerId", min("publishedAt") AS first FROM events
+              WHERE status::text IN ('PUBLISHED', 'COMPLETED') AND "isTest" = false AND "publishedAt" IS NOT NULL AND (source IS NULL OR source IN ('app', 'telegram_bot'))
+              GROUP BY "ownerId") t
+        WHERE first >= ${start} AND first < ${end}
+        GROUP BY 1`),
+      this.prisma.$queryRaw<{ d: string; n: number }[]>(Prisma.sql`
+        SELECT to_char("createdAt" AT TIME ZONE ${kyivDay}, 'YYYY-MM-DD') AS d, count(*)::int AS n
+        FROM event_boosts WHERE "createdAt" >= ${start} AND "createdAt" < ${end}
+        GROUP BY 1`),
     ]);
 
     const days: string[] = [];
     for (let d = new Date(`${range.from}T12:00:00Z`); d.toISOString().slice(0, 10) <= range.to; d.setUTCDate(d.getUTCDate() + 1)) days.push(d.toISOString().slice(0, 10));
     const index = new Map(days.map((d, i) => [d, i]));
     const zero = () => days.map(() => 0);
-    const series = { newUsers: zero(), registrations: zero(), placementsApp: zero(), placementsImported: zero(), eventViews: zero(), saves: zero(), ticketClicks: zero(), shares: zero() };
+    const series = { newUsers: zero(), newOrganizers: zero(), boosts: zero(), registrations: zero(), placementsApp: zero(), placementsImported: zero(), eventViews: zero(), saves: zero(), ticketClicks: zero(), shares: zero() };
     const add = (target: number[], day: string, n: number) => {
       const i = index.get(day);
       if (i !== undefined) target[i]! += n;
     };
     for (const r of users) add(series.newUsers, r.d, r.n);
+    for (const r of organizers) add(series.newOrganizers, r.d, r.n);
+    for (const r of boosts) add(series.boosts, r.d, r.n);
     for (const r of registrations) add(series.registrations, r.d, r.n);
     for (const r of listings) add(r.imported ? series.placementsImported : series.placementsApp, r.d, r.n);
     for (const r of actions) {

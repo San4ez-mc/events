@@ -30,6 +30,9 @@ import { AdminAnalyticsService } from "./analytics/admin-analytics.service";
 import { TrafficService } from "./analytics/traffic.service";
 import { InsightsService } from "./analytics/insights.service";
 import { GrowthService } from "./analytics/growth.service";
+import { AcquisitionService } from "./analytics/acquisition.service";
+import { AnalyticsExportController } from "./analytics/analytics-export.controller";
+import { AnalyticsKeyGuard } from "./analytics/analytics-key.guard";
 import { AdminNotificationsController } from "./notifications/admin-notifications.controller";
 import { AdminSubscriptionsController } from "./subscriptions/admin-subscriptions.controller";
 
@@ -61,11 +64,12 @@ import { AdminSubscriptionsController } from "./subscriptions/admin-subscription
     AdminPaymentsController,
     AdminAuditController,
     AdminAnalyticsController,
+    AnalyticsExportController,
     AdminReviewsController,
     AdminNotificationsController,
     AdminSubscriptionsController,
     AdminRegistrationsController,
   ],
-  providers: [AdminEventsService, AdminModerationService, AdminAnalyticsService, TrafficService, InsightsService, GrowthService],
+  providers: [AdminEventsService, AdminModerationService, AdminAnalyticsService, TrafficService, InsightsService, GrowthService, AcquisitionService, AnalyticsKeyGuard],
 })
 export class AdminModule {}

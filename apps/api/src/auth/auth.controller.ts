@@ -61,7 +61,7 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const { user, tokens } = await this.authService.loginWithGoogle(dto.idToken, dto.referralCode, clientIp(req));
+    const { user, tokens } = await this.authService.loginWithGoogle(dto.idToken, dto.referralCode, clientIp(req), dto.attribution);
     return this.respondWithTokens(req, res, user, tokens);
   }
 
