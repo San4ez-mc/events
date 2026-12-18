@@ -68,14 +68,14 @@ const privacyUk: LegalDoc = {
       items: [
         "Інші користувачі: ваше ім'я/нікнейм, фото та опис профілю, ваші відгуки й повідомлення в чаті подій. Ваше ім'я в списку учасників події показується лише якщо ви це дозволили під час реєстрації.",
         "Організатор події, на яку ви записалися: ваше ім'я, контакти, вказані в профілі, та відповіді на його питання.",
-        "Постачальники, що допомагають працювати сервісу: Google (вхід через Google і підказки адрес Google Places, запити до яких проходять через наш сервер), Expo (доставка push-сповіщень), PostHog (аналітика використання, сервери в ЄС), Google Analytics (аналітика сайту, лише за вашою згодою), постачальник хостингу й поштового сервісу, платіжні провайдери (WayForPay, Mono) під час оплати.",
+        "Постачальники, що допомагають працювати сервісу: Google (вхід через Google і підказки адрес Google Places, запити до яких проходять через наш сервер), Expo (доставка push-сповіщень), PostHog (аналітика використання, сервери в ЄС), Google Analytics (аналітика сайту, лише за вашою згодою), Meta (піксель Facebook для виміру реклами Кіро, лише за вашою згодою), постачальник хостингу й поштового сервісу, платіжні провайдери (WayForPay, Mono) під час оплати.",
         "Ми не продаємо ваші дані й не передаємо їх рекламним мережам.",
       ],
     },
     {
       heading: "5. Cookie та локальне сховище",
       paragraphs: [
-        "На сайті ми використовуємо технічний cookie для підтримання сесії входу (термін залежить від того, чи ви обрали «Запам'ятати мене») та локальне сховище браузера для мови, теми та збережених фільтрів. Аналітичні cookie (PostHog, Google Analytics) вмикаються лише після вашої згоди в банері на сайті; якщо ви натиснули «Відхилити», аналітика працює без збереження даних у вашому браузері, а Google Analytics не завантажується. Рекламних cookie ми не використовуємо. У застосунку аналітика використовує випадковий ідентифікатор пристрою; ми не використовуємо його для реклами й не відстежуємо вас в інших застосунках.",
+        "На сайті ми використовуємо технічний cookie для підтримання сесії входу (термін залежить від того, чи ви обрали «Запам'ятати мене») та локальне сховище браузера для мови, теми та збережених фільтрів. Аналітичні cookie (PostHog, Google Analytics) вмикаються лише після вашої згоди в банері на сайті; якщо ви натиснули «Відхилити», аналітика працює без збереження даних у вашому браузері, а Google Analytics не завантажується. З вашої згоди завантажується піксель Meta (Facebook): він показує нам, чи реклама Кіро привела людей на сайт і до реєстрації; якщо ви натиснули «Відхилити», він не завантажується. Інших рекламних cookie ми не використовуємо. У застосунку аналітика використовує випадковий ідентифікатор пристрою; ми не використовуємо його для реклами й не відстежуємо вас в інших застосунках.",
       ],
     },
     {
@@ -154,14 +154,14 @@ const privacyEn: LegalDoc = {
       items: [
         "Other users: your name/nickname, photo and bio, your reviews and event chat messages. Your name appears in an event's participant list only if you allowed it when registering.",
         "The organizer of an event you register for: your name, the contact details in your profile and your answers to their questions.",
-        "Service providers that help us operate: Google (Sign-In and Google Places address suggestions, routed through our server), Expo (push delivery), PostHog (usage analytics, EU servers), Google Analytics (website analytics, only with your consent), hosting and email providers, payment providers (WayForPay, Mono) when you pay.",
+        "Service providers that help us operate: Google (Sign-In and Google Places address suggestions, routed through our server), Expo (push delivery), PostHog (usage analytics, EU servers), Google Analytics (website analytics, only with your consent), Meta (the Facebook pixel that measures our ads, only with your consent), hosting and email providers, payment providers (WayForPay, Mono) when you pay.",
         "We do not sell your data and do not share it with ad networks.",
       ],
     },
     {
       heading: "5. Cookies and local storage",
       paragraphs: [
-        "On the website we use a technical cookie to keep you signed in (its lifetime depends on whether you chose “Remember me”) and browser local storage for language, theme and saved filters. Analytics cookies (PostHog, Google Analytics) are turned on only after you accept the banner on the website; if you choose “Decline”, analytics runs without storing anything in your browser and Google Analytics is not loaded. We use no advertising cookies. In the app, analytics uses a random device identifier; we do not use it for advertising and do not track you across other apps.",
+        "On the website we use a technical cookie to keep you signed in (its lifetime depends on whether you chose “Remember me”) and browser local storage for language, theme and saved filters. Analytics cookies (PostHog, Google Analytics) are turned on only after you accept the banner on the website; if you choose “Decline”, analytics runs without storing anything in your browser and Google Analytics is not loaded. With your consent the Meta (Facebook) pixel is loaded: it tells us whether our ads brought people to the website and to sign-up; if you choose “Decline”, it is not loaded. We use no other advertising cookies. In the app, analytics uses a random device identifier; we do not use it for advertising and do not track you across other apps.",
       ],
     },
     {

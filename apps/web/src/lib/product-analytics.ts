@@ -3,9 +3,10 @@
 /**
  * Website analytics: PostHog (visitors, pages, funnels — what the admin traffic dashboard reads) and Google Analytics 4.
  * Both are opt-in via env (NEXT_PUBLIC_POSTHOG_KEY / NEXT_PUBLIC_GA_ID) — with neither set this module does nothing.
+ * The Meta (Facebook) pixel measures whether our ads bring people to the site (page views and sign-ups).
  *
  * Consent: until a visitor accepts, PostHog runs in memory-only mode (no cookies/localStorage, nothing persisted) and
- * Google Analytics isn't even loaded. Accepting stores the choice and turns on persistence + GA.
+ * Google Analytics and the Meta pixel aren't even loaded. Accepting stores the choice and turns on persistence + GA + the pixel.
  */
 import type { PostHog } from "posthog-js";
 
@@ -16,13 +17,19 @@ const POSTHOG_KEY = process.env.NEXT_PUBLIC_POSTHOG_KEY;
 const POSTHOG_HOST = process.env.NEXT_PUBLIC_POSTHOG_HOST ?? "https://eu.i.posthog.com";
 const GA_ID = process.env.NEXT_PUBLIC_GA_ID;
 
-export const analyticsConfigured = Boolean(POSTHOG_KEY || GA_ID);
+/** The pixel's id is public (it is in every page that carries the pixel); the same one as on the landing page. */
+const META_PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID ?? "29600978716178858";
+
+export const analyticsConfigured = Boolean(POSTHOG_KEY || GA_ID || META_PIXEL_ID);
 
 type Gtag = (...args: unknown[]) => void;
+type Fbq = (...args: unknown[]) => void;
 
 let posthog: PostHog | null = null;
 let initPromise: Promise<void> | null = null;
 let gaLoaded = false;
+let pixelLoaded = false;
+let skipNextPixelView = false;
 
 export function getStoredConsent(): ConsentChoice | null {
   try {
@@ -51,6 +58,45 @@ function loadGoogleAnalytics(): void {
   document.head.appendChild(script);
 }
 
+/** The standard Meta pixel snippet, loaded only after consent. Sends the first PageView itself; later ones go through `capturePageview`. */
+function loadMetaPixel(atStart = false): void {
+  if (!META_PIXEL_ID || pixelLoaded) return;
+  pixelLoaded = true;
+  // At start the page's own first view is reported right after (`capturePageview`); that one must not count twice.
+  skipNextPixelView = atStart;
+  interface FbqFunction {
+    (...args: unknown[]): void;
+    callMethod?: (...args: unknown[]) => void;
+    queue: unknown[];
+    loaded: boolean;
+    version: string;
+    push: unknown;
+  }
+  const w = window as unknown as { fbq?: FbqFunction; _fbq?: unknown };
+  if (!w.fbq) {
+    const fbq: FbqFunction = Object.assign(
+      (...args: unknown[]) => {
+        if (fbq.callMethod) fbq.callMethod(...args);
+        else fbq.queue.push(args);
+      },
+      { queue: [] as unknown[], loaded: true, version: "2.0", push: undefined as unknown },
+    );
+    fbq.push = fbq;
+    w.fbq = fbq;
+    w._fbq = fbq;
+  }
+  const script = document.createElement("script");
+  script.async = true;
+  script.src = "https://connect.facebook.net/en_US/fbevents.js";
+  document.head.appendChild(script);
+  w.fbq("init", META_PIXEL_ID);
+  w.fbq("track", "PageView");
+}
+
+function metaTrack(event: string): void {
+  if (pixelLoaded) (window as unknown as { fbq: Fbq }).fbq("track", event);
+}
+
 export function storeConsent(choice: ConsentChoice): void {
   try {
     window.localStorage.setItem(CONSENT_KEY, choice);
@@ -59,6 +105,7 @@ export function storeConsent(choice: ConsentChoice): void {
   }
   if (choice === "granted") {
     loadGoogleAnalytics();
+    loadMetaPixel();
     posthog?.set_config({ persistence: "localStorage+cookie" });
   } else {
     posthog?.set_config({ persistence: "memory" });
@@ -85,18 +132,27 @@ function initPosthog(): Promise<void> {
 
 export async function startAnalytics(): Promise<void> {
   await initPosthog();
-  if (getStoredConsent() === "granted") loadGoogleAnalytics();
+  if (getStoredConsent() === "granted") {
+    loadGoogleAnalytics();
+    loadMetaPixel(true);
+  }
 }
 
 export function capturePageview(url: string): void {
   posthog?.capture("$pageview", { $current_url: url });
   if (gaLoaded) (window as unknown as { gtag: Gtag }).gtag("event", "page_view", { page_location: url });
+  // The first PageView was sent when the pixel loaded; later route changes are reported here.
+  if (pixelLoaded) {
+    if (skipNextPixelView) skipNextPixelView = false;
+    else metaTrack("PageView");
+  }
 }
 
 /** Named product events (sign-up, registration, publish...). Never include emails or other personal data in `props`. */
 export function captureEvent(name: string, props?: Record<string, unknown>): void {
   posthog?.capture(name, props);
   if (gaLoaded) (window as unknown as { gtag: Gtag }).gtag("event", name, props);
+  if (name === "sign_up") metaTrack("CompleteRegistration");
 }
 
 /**
