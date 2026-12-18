@@ -16,6 +16,9 @@ export interface PublicEventFilterParams {
   adultsOnly?: boolean;
   /** "Для дітей" — marked by the organizer, or in the "Для дітей" category (primary or additional). */
   forKids?: boolean;
+  /** "Тільки для жінок" / "Тільки для чоловіків" events. */
+  womenOnly?: boolean;
+  menOnly?: boolean;
   /** §7 "Кількість людей" — bounds on the event capacity (null capacity = unlimited, matches open-ended ranges). */
   capacityMin?: number;
   capacityMax?: number;
@@ -51,6 +54,8 @@ export function buildPublicEventWhere(query: PublicEventFilterParams, now: Date)
     and.push(query.capacityMax == null ? { OR: [{ capacity: range }, { capacity: null }] } : { capacity: range });
   }
 
+  if (query.womenOnly) and.push({ womenOnly: true });
+  if (query.menOnly) and.push({ menOnly: true });
   if (query.forKids) {
     and.push({ OR: [{ forKids: true }, { category: { slug: KIDS_CATEGORY_SLUG } }, { additionalCategories: { some: { category: { slug: KIDS_CATEGORY_SLUG } } } }] });
   }

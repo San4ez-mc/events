@@ -188,6 +188,16 @@ export class UpdateEventDto {
   @IsBoolean()
   forKids?: boolean;
 
+  @ApiPropertyOptional({ description: "The event is only for women (not together with menOnly)." })
+  @IsOptional()
+  @IsBoolean()
+  womenOnly?: boolean;
+
+  @ApiPropertyOptional({ description: "The event is only for men (not together with womenOnly)." })
+  @IsOptional()
+  @IsBoolean()
+  menOnly?: boolean;
+
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()

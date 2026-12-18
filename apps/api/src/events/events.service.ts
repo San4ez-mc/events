@@ -126,6 +126,12 @@ export class EventsService {
       }
     }
 
+    if (dto.womenOnly && dto.menOnly) {
+      throw new ApiException("VALIDATION_ERROR", "An event cannot be only for women and only for men at once", 400, {
+        menOnly: ["Cannot be combined with womenOnly"],
+      });
+    }
+
     // §51 — an inverted time range is never valid, regardless of which of the two fields this
     // particular PATCH actually touches (the other one falls back to whatever's already stored).
     const effectiveStartsAt = dto.startsAt ? new Date(dto.startsAt) : event.startsAt;
@@ -170,8 +176,10 @@ export class EventsService {
 
     const updateData: Prisma.EventUncheckedUpdateInput = {
       ...data,
-      // "Для дітей" and 18+ exclude each other.
+      // "Для дітей" and 18+ exclude each other, and so do "only women" and "only men".
       ...(dto.ageRestriction != null && dto.ageRestriction >= 18 ? { forKids: false } : {}),
+      ...(dto.womenOnly ? { menOnly: false } : {}),
+      ...(dto.menOnly ? { womenOnly: false } : {}),
       ...(slug ? { slug } : {}),
       addressDetails: dto.addressDetails as Prisma.InputJsonValue | undefined,
       startsAt: dto.startsAt ? new Date(dto.startsAt) : undefined,
@@ -685,6 +693,8 @@ export class EventsService {
           approvalMode: source.approvalMode,
           ageRestriction: source.ageRestriction,
           forKids: source.forKids,
+          womenOnly: source.womenOnly,
+          menOnly: source.menOnly,
           rules: source.rules,
           priceType: source.priceType,
           price: source.price,

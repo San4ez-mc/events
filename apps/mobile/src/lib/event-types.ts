@@ -45,6 +45,9 @@ export interface EventCard {
 }
 
 export interface EventDetail extends EventCard {
+  forKids?: boolean;
+  womenOnly?: boolean;
+  menOnly?: boolean;
   addressLocked?: boolean;
   latitude?: string | null;
   longitude?: string | null;

@@ -43,6 +43,8 @@ export interface WizardData {
   registrationDeadline: string; // datetime-local value
   adultsOnly: boolean;
   forKids: boolean;
+  womenOnly: boolean;
+  menOnly: boolean;
   rules: string;
   paymentUrl: string;
   paymentDetails: string;
@@ -80,6 +82,8 @@ export const EMPTY_WIZARD_DATA: WizardData = {
   registrationDeadline: "",
   adultsOnly: false,
   forKids: false,
+  womenOnly: false,
+  menOnly: false,
   rules: "",
   paymentUrl: "",
   paymentDetails: "",

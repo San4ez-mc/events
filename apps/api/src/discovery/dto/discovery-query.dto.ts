@@ -68,6 +68,18 @@ export class DiscoveryQueryDto {
   @IsBoolean()
   forKids?: boolean;
 
+  @ApiPropertyOptional({ description: "Only events marked \"only for women\"" })
+  @IsOptional()
+  @Transform(({ value }) => value === "true" || value === true)
+  @IsBoolean()
+  womenOnly?: boolean;
+
+  @ApiPropertyOptional({ description: "Only events marked \"only for men\"" })
+  @IsOptional()
+  @Transform(({ value }) => value === "true" || value === true)
+  @IsBoolean()
+  menOnly?: boolean;
+
   @ApiPropertyOptional({ description: "Only events that still have free spots" })
   @IsOptional()
   @Transform(({ value }) => value === "true" || value === true)

@@ -415,6 +415,26 @@ export default function EventDetailScreen() {
         <Text style={styles.meta}>{formatPriceLabel(event, t)}</Text>
       </View>
 
+      {(event.womenOnly || event.menOnly || event.forKids) && (
+        <View style={styles.categoryChips}>
+          {event.womenOnly && (
+            <View style={styles.categoryChip}>
+              <Text style={styles.categoryChipText}>{t("events.wizard.womenOnly")}</Text>
+            </View>
+          )}
+          {event.menOnly && (
+            <View style={styles.categoryChip}>
+              <Text style={styles.categoryChipText}>{t("events.wizard.menOnly")}</Text>
+            </View>
+          )}
+          {event.forKids && (
+            <View style={styles.categoryChip}>
+              <Text style={styles.categoryChipText}>{t("events.wizard.forKids")}</Text>
+            </View>
+          )}
+        </View>
+      )}
+
       {event.additionalCategories && event.additionalCategories.length > 0 && (
         <View style={styles.categoryChips}>
           {event.additionalCategories.map(({ category }) => (

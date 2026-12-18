@@ -67,6 +67,8 @@ interface EventDetail {
   visibility: "PUBLIC" | "PRIVATE";
   ageRestriction: number | null;
   forKids?: boolean;
+  womenOnly?: boolean;
+  menOnly?: boolean;
   rules: string | null;
   paymentUrl: string | null;
   paymentDetails?: string | null;
@@ -102,6 +104,8 @@ interface Form {
   visibility: "PUBLIC" | "PRIVATE";
   adultsOnly: boolean;
   forKids: boolean;
+  womenOnly: boolean;
+  menOnly: boolean;
   rules: string;
   paymentUrl: string;
   paymentDetails: string;
@@ -186,6 +190,8 @@ const INITIAL: Form = {
   visibility: "PUBLIC",
   adultsOnly: false,
   forKids: false,
+  womenOnly: false,
+  menOnly: false,
   rules: "",
   paymentUrl: "",
   paymentDetails: "",
@@ -404,6 +410,8 @@ export function CreateEventFlow({ editEventId }: { editEventId?: string } = {}) 
           visibility: e.visibility,
           adultsOnly: (e.ageRestriction ?? 0) >= 18,
           forKids: !!e.forKids,
+          womenOnly: !!e.womenOnly,
+          menOnly: !!e.menOnly,
           rules: e.rules ?? "",
           paymentUrl: e.paymentUrl ?? "",
           paymentDetails: e.paymentDetails ?? "",
@@ -570,6 +578,8 @@ export function CreateEventFlow({ editEventId }: { editEventId?: string } = {}) 
         visibility: form.visibility,
         ageRestriction: form.adultsOnly ? 18 : 0,
         forKids: form.forKids && !form.adultsOnly,
+        womenOnly: form.womenOnly && !form.menOnly,
+        menOnly: form.menOnly && !form.womenOnly,
         rules: form.rules.trim() || undefined,
         paymentUrl: form.priceType !== "FREE" && form.paymentUrl.trim() ? form.paymentUrl.trim() : undefined,
         // Sent even when empty, so clearing the field (or making the event free) removes the details.
@@ -1257,6 +1267,28 @@ export function CreateEventFlow({ editEventId }: { editEventId?: string } = {}) 
                     onChange={(v) => set(v === "yes" ? { forKids: true, adultsOnly: false } : { forKids: false })}
                   />
                   <Text style={styles.muted}>{t("events.wizard.forKidsHint")}</Text>
+                </Section>
+                <Section title={t("events.wizard.womenOnly")}>
+                  <Chips
+                    value={form.womenOnly ? "yes" : "no"}
+                    options={[
+                      { value: "no" as const, label: t("common.no") },
+                      { value: "yes" as const, label: t("common.yes") },
+                    ]}
+                    onChange={(v) => set(v === "yes" ? { womenOnly: true, menOnly: false } : { womenOnly: false })}
+                  />
+                  <Text style={styles.muted}>{t("events.wizard.womenOnlyHint")}</Text>
+                </Section>
+                <Section title={t("events.wizard.menOnly")}>
+                  <Chips
+                    value={form.menOnly ? "yes" : "no"}
+                    options={[
+                      { value: "no" as const, label: t("common.no") },
+                      { value: "yes" as const, label: t("common.yes") },
+                    ]}
+                    onChange={(v) => set(v === "yes" ? { menOnly: true, womenOnly: false } : { menOnly: false })}
+                  />
+                  <Text style={styles.muted}>{t("events.wizard.menOnlyHint")}</Text>
                 </Section>
                 <Field label={t("events.wizard.rules")}>
                   <TextInput value={form.rules} onChangeText={(v) => set({ rules: v })} style={[styles.input, styles.multiline]} multiline maxLength={10000} placeholderTextColor={colors.muted} />

@@ -153,6 +153,13 @@ export function EventPage({
           </span>
         </li>
       </ul>
+      {(event.womenOnly || event.menOnly || event.forKids) && (
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          {event.womenOnly && <span className="rounded-full border border-border bg-surface px-3 py-1 text-xs font-semibold">{t("events.wizard.womenOnly")}</span>}
+          {event.menOnly && <span className="rounded-full border border-border bg-surface px-3 py-1 text-xs font-semibold">{t("events.wizard.menOnly")}</span>}
+          {event.forKids && <span className="rounded-full border border-border bg-surface px-3 py-1 text-xs font-semibold">{t("events.wizard.forKids")}</span>}
+        </div>
+      )}
       {event.additionalCategories.length > 0 && (
         <div className="mt-3 flex flex-wrap gap-1.5">
           {event.additionalCategories.map(({ category }) => (

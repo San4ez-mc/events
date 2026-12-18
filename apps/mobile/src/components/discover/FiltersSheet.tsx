@@ -390,13 +390,25 @@ export function FiltersSheet({ visible, filters, onApply, onClose }: { visible: 
 
             <Section title={t("filters.age")}>
               <Chips
-                value={draft.adultsOnly ? "adults" : draft.forKids ? "kids" : "all"}
+                value={draft.adultsOnly ? "adults" : "all"}
                 options={[
                   { value: "all", label: t("filters.ageAll") },
-                  { value: "kids", label: t("filters.ageKids") },
                   { value: "adults", label: t("filters.ageAdults") },
                 ]}
-                onChange={(v) => set({ adultsOnly: v === "adults", forKids: v === "kids" })}
+                onChange={(v) => set(v === "adults" ? { adultsOnly: true, forKids: false } : { adultsOnly: false })}
+              />
+            </Section>
+
+            <Section title={t("filters.audience")}>
+              <Chips
+                value={draft.womenOnly ? "women" : draft.menOnly ? "men" : draft.forKids ? "kids" : "all"}
+                options={[
+                  { value: "all", label: t("filters.audienceAll") },
+                  { value: "women", label: t("filters.audienceWomen") },
+                  { value: "men", label: t("filters.audienceMen") },
+                  { value: "kids", label: t("filters.audienceKids") },
+                ]}
+                onChange={(v) => set({ womenOnly: v === "women", menOnly: v === "men", forKids: v === "kids", ...(v === "kids" ? { adultsOnly: false } : {}) })}
               />
             </Section>
 

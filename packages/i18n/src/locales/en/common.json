@@ -271,8 +271,12 @@
       "coverNudgeNext": "Add a cover on the next step: events with a photo get opened and registered for more often.",
       "coverNudge": "This event has no cover yet. With one it gets opened and registered for more often.",
       "coverAdd": "Add a cover",
-      "forKids": "For kids",
-      "forKidsHint": "Mark it if the event suits children: the “For kids” filter on the home page and in search will show it."
+      "forKids": "Kids only",
+      "forKidsHint": "The event is meant for children: the “Kids only” filter and the “For kids” chip on the home page and in search will show it.",
+      "womenOnly": "Women only",
+      "womenOnlyHint": "The “Women only” filter will show the event, and its page gets that label.",
+      "menOnly": "Men only",
+      "menOnlyHint": "The “Men only” filter will show the event, and its page gets that label."
     },
     "actions": {
       "save": "Save",
@@ -1423,7 +1427,12 @@
     "availabilityAll": "All",
     "availabilityFree": "Spots available",
     "resetDone": "Reset ✓",
-    "ageKids": "For kids"
+    "ageKids": "For kids",
+    "audience": "Who it is for",
+    "audienceAll": "Everyone",
+    "audienceWomen": "Women only",
+    "audienceMen": "Men only",
+    "audienceKids": "Kids only"
   },
   "create": {
     "subtitle": "Create an event in a few steps",

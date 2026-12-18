@@ -651,6 +651,10 @@ model Event {
   /// The organizer's "Для дітей" mark: the event suits children. The "for kids" filter also takes events in the "Для дітей" category.
   forKids Boolean @default(false)
 
+  /// "Тільки для жінок" / "Тільки для чоловіків": who the event is meant for (never both at once).
+  womenOnly Boolean @default(false)
+  menOnly   Boolean @default(false)
+
   rules String? @db.Text
 
   /// Simple single price. Multiple ticket tiers (event_price_options, §24)

@@ -112,6 +112,32 @@ export function StepOptions({ data, onChange }: StepProps) {
         />
       </label>
 
+      <label className="flex items-center justify-between gap-4 text-sm">
+        <span>
+          <span className="font-medium">{t("events.wizard.womenOnly")}</span>
+          <span className="block text-xs text-muted">{t("events.wizard.womenOnlyHint")}</span>
+        </span>
+        <input
+          type="checkbox"
+          className="h-5 w-5 accent-[var(--accent-from)]"
+          checked={data.womenOnly}
+          onChange={(e) => onChange(e.target.checked ? { womenOnly: true, menOnly: false } : { womenOnly: false })}
+        />
+      </label>
+
+      <label className="flex items-center justify-between gap-4 text-sm">
+        <span>
+          <span className="font-medium">{t("events.wizard.menOnly")}</span>
+          <span className="block text-xs text-muted">{t("events.wizard.menOnlyHint")}</span>
+        </span>
+        <input
+          type="checkbox"
+          className="h-5 w-5 accent-[var(--accent-from)]"
+          checked={data.menOnly}
+          onChange={(e) => onChange(e.target.checked ? { menOnly: true, womenOnly: false } : { menOnly: false })}
+        />
+      </label>
+
       <div className="flex flex-col gap-1.5">
         <label htmlFor="rules" className="text-sm font-medium">
           {t("events.wizard.rules")}

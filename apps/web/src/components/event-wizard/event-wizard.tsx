@@ -51,6 +51,8 @@ function toWizardData(event: EventDetail): WizardData {
       : "",
     adultsOnly: (event.ageRestriction ?? 0) >= 18,
     forKids: !!event.forKids,
+    womenOnly: !!event.womenOnly,
+    menOnly: !!event.menOnly,
     rules: event.rules ?? "",
     paymentUrl: event.paymentUrl ?? "",
     paymentDetails: event.paymentDetails ?? "",
@@ -103,6 +105,8 @@ function toUpdatePayload(data: WizardData): Record<string, unknown> {
       : undefined,
     ageRestriction: data.adultsOnly ? 18 : 0,
     forKids: data.forKids && !data.adultsOnly,
+    womenOnly: data.womenOnly && !data.menOnly,
+    menOnly: data.menOnly && !data.womenOnly,
     rules: data.rules || undefined,
     paymentUrl:
       data.priceType !== "FREE" && data.paymentUrl

@@ -86,4 +86,27 @@ describe("For kids (e2e)", () => {
     const after = await request(app.getHttpServer()).get(`/api/v1/events/${id}`).set(auth).expect(200);
     expect(after.body).toMatchObject({ forKids: false, ageRestriction: 18 });
   });
+  it("women-only and men-only events: stored, filtered, and never both at once", async () => {
+    const token = await organizer();
+    const auth = { Authorization: `Bearer ${token}` };
+    const women = await publish(token, "Women only run", { womenOnly: true });
+    const men = await publish(token, "Men only run", { menOnly: true });
+    const open = await publish(token, "Open run", {});
+    const kyiv = (await prisma.city.findUniqueOrThrow({ where: { slug: "kyiv" } })).id;
+
+    const ids = async (query: Record<string, string>) =>
+      (await request(app.getHttpServer()).get("/api/v1/discovery").query({ cityIds: kyiv, limit: 50, ...query }).expect(200)).body.items.map((e: { id: string }) => e.id);
+    const w = await ids({ womenOnly: "true" });
+    expect(w).toContain(women);
+    expect(w).not.toContain(men);
+    expect(w).not.toContain(open);
+    const m = await ids({ menOnly: "true" });
+    expect(m).toContain(men);
+    expect(m).not.toContain(women);
+    expect(await ids({})).toEqual(expect.arrayContaining([women, men, open]));
+
+    await request(app.getHttpServer()).patch(`/api/v1/events/${women}`).set(auth).send({ menOnly: true }).expect(200);
+    expect((await request(app.getHttpServer()).get(`/api/v1/events/${women}`).set(auth).expect(200)).body).toMatchObject({ womenOnly: false, menOnly: true });
+    await request(app.getHttpServer()).patch(`/api/v1/events/${open}`).set(auth).send({ womenOnly: true, menOnly: true }).expect(400);
+  });
 });

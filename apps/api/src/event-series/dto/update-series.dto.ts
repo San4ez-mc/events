@@ -71,6 +71,16 @@ export class UpdateSeriesDto {
 
   @ApiPropertyOptional()
   @IsOptional()
+  @IsBoolean()
+  womenOnly?: boolean;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  menOnly?: boolean;
+
+  @ApiPropertyOptional()
+  @IsOptional()
   @IsString()
   @MaxLength(10000)
   rules?: string;

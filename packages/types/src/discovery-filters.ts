@@ -25,6 +25,9 @@ export interface DiscoveryFilters {
   adultsOnly: boolean;
   /** "Для дітей" (excludes adultsOnly). */
   forKids?: boolean;
+  /** "Тільки для жінок" / "Тільки для чоловіків" (the filter panel keeps these and forKids to one at a time). */
+  womenOnly?: boolean;
+  menOnly?: boolean;
   availableOnly: boolean;
   groupSize: GroupSize;
 }
@@ -45,6 +48,8 @@ export const EMPTY_FILTERS: DiscoveryFilters = {
   format: "any",
   adultsOnly: false,
   forKids: false,
+  womenOnly: false,
+  menOnly: false,
   availableOnly: false,
   groupSize: "any",
 };
@@ -111,6 +116,8 @@ export function countActiveFilters(f: DiscoveryFilters): number {
     f.format !== "any",
     f.adultsOnly,
     !!f.forKids,
+    !!f.womenOnly,
+    !!f.menOnly,
     f.availableOnly,
     f.groupSize !== "any",
   ].filter(Boolean).length;
@@ -201,6 +208,8 @@ export function filtersToQuery(
   if (f.format !== "any") p.set("format", f.format);
   if (f.adultsOnly) p.set("adultsOnly", "true");
   if (f.forKids) p.set("forKids", "true");
+  if (f.womenOnly) p.set("womenOnly", "true");
+  if (f.menOnly) p.set("menOnly", "true");
   if (f.availableOnly) p.set("availableOnly", "true");
 
   switch (f.groupSize) {
