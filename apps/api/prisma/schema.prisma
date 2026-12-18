@@ -871,6 +871,25 @@ model PlatformSubscription {
 /// "Підняти в ТОП": a paid-plan organizer lifts one published event for a few days. While startsAt <= now < endsAt the
 /// event is served in the feed's TOP slots (every third card) with a "ТОП" badge, and first in search. The monthly
 /// allowance per tier is SUBSCRIPTION_TIERS[tier].monthlyBoosts, counted from these rows (createdAt in the Kyiv month).
+/// First launch of the app on a device (one row per install): where the install came from (Google Play Install Referrer),
+/// so the analytics can count installs per ad. Anonymous: no user, no device identifiers beyond the random id the app made.
+model AppInstall {
+  id          String  @id @default(uuid()) @db.Uuid
+  /// Random id the app creates once and keeps; makes the report idempotent (a retry never counts twice).
+  installId   String  @unique
+  utmSource   String?
+  utmMedium   String?
+  utmCampaign String?
+  utmContent  String?
+  adClickId   String?
+  platform    String?
+  appVersion  String?
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt])
+  @@map("app_installs")
+}
+
 model EventBoost {
   id      String @id @default(uuid()) @db.Uuid
   eventId String @db.Uuid

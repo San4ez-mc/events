@@ -52,6 +52,7 @@ import { AuditModule } from "./audit/audit.module";
 import { ReportsModule } from "./reports/reports.module";
 import { ReferralsModule } from "./referrals/referrals.module";
 import { InvitesModule } from "./invites/invites.module";
+import { InstallsModule } from "./installs/installs.module";
 import { AdminModule } from "./admin/admin.module";
 import { IntegrationsModule } from "./integrations/integrations.module";
 
@@ -120,6 +121,7 @@ import { IntegrationsModule } from "./integrations/integrations.module";
     ReportsModule,
     ReferralsModule,
     InvitesModule,
+    InstallsModule,
     AdminModule,
     IntegrationsModule,
   ],

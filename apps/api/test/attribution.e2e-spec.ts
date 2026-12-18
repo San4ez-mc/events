@@ -68,6 +68,27 @@ describe("Sign-up attribution and analytics export (e2e)", () => {
     expect(daily.body.series.boosts).toHaveLength(3);
   });
 
+  it("counts installs once, and the per-ad export has installs, registrations, events and paid subscriptions", async () => {
+    const campaign = `ads-${Date.now()}`;
+    const installId = "11111111-1111-4111-8111-111111111111";
+    const tags = { utmSource: "facebook", utmMedium: "paid_social", utmCampaign: campaign, utmContent: "k1-1", platform: "android" };
+    await request(app.getHttpServer()).post("/api/v1/installs").send({ installId, attribution: tags, appVersion: "1.2.3" }).expect(204);
+    await request(app.getHttpServer()).post("/api/v1/installs").send({ installId, attribution: tags }).expect(204);
+    await request(app.getHttpServer()).post("/api/v1/installs").send({ installId: "not-a-uuid" }).expect(400);
+
+    const buyer = await signUp("buyer", { ...tags, platform: "android" }).expect(201);
+    await prisma.platformPaymentOrder.create({ data: { userId: buyer.body.user.id, subscriptionTier: "STARTER", provider: "WAYFORPAY", amount: 199, currency: "UAH", status: "PAID", paidAt: new Date() } });
+    await prisma.platformSubscription.create({ data: { userId: buyer.body.user.id, tier: "PRO", provider: "GOOGLE_PLAY", purchaseToken: `${prefix}${campaign}`, startedAt: new Date(), expiresAt: new Date(Date.now() + 30 * 86_400_000) } });
+
+    const res = await request(app.getHttpServer()).get("/api/v1/analytics-export/ads").query({ days: 1 }).set("x-analytics-key", key).expect(200);
+    const mine = res.body.rows.filter((r: { campaign: string }) => r.campaign === campaign);
+    expect(mine).toHaveLength(1);
+    expect(mine[0]).toMatchObject({ source: "facebook", medium: "paid_social", content: "k1-1", installs: 1, registrations: 1, subscriptionsPaid: 2, subscriptionRevenue: 698, currency: "UAH" });
+    await prisma.platformSubscription.deleteMany({ where: { purchaseToken: `${prefix}${campaign}` } });
+    await prisma.platformPaymentOrder.deleteMany({ where: { userId: buyer.body.user.id } });
+    await prisma.appInstall.deleteMany({ where: { installId } });
+  });
+
   it("a normal user token does not open the export, and the key does not open admin pages", async () => {
     const user = await signUp("nokey").expect(201);
     await request(app.getHttpServer()).get("/api/v1/analytics-export/overview").set("Authorization", `Bearer ${user.body.accessToken}`).expect(401);

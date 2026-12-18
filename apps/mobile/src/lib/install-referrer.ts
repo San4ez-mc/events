@@ -1,6 +1,7 @@
 import * as Application from "expo-application";
 import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
+import { API_URL } from "./api-client";
 
 /**
  * A personal invitation code that came with the install: the landing page's "download" button sends people through
@@ -49,6 +50,16 @@ export async function captureInstallReferrer(): Promise<void> {
     tags.utmContent = take("utm_content");
     tags.clickId = take("fbclid");
     await SecureStore.setItemAsync(ATTRIBUTION_KEY, JSON.stringify(tags));
+    // Tell the server this install happened (once), so installs can be counted per ad. Best effort: it never blocks the app.
+    const installId = "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+      const r = (Math.random() * 16) | 0;
+      return (c === "x" ? r : (r & 3) | 8).toString(16);
+    });
+    await fetch(`${API_URL}/api/v1/installs`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ installId, attribution: tags, appVersion: Application.nativeApplicationVersion ?? undefined }),
+    }).catch(() => undefined);
   } catch {
     // No Play Store referrer (sideloaded build, emulator, old Play services): nothing to remember.
   }

@@ -47,6 +47,15 @@ export class AnalyticsExportController {
     return this.acquisition.getReport(resolveRange({ days, from, to }));
   }
 
+  /**
+   * Per ad: for every day and utm_source / utm_medium / utm_campaign / utm_content: installs, registrations, organizers and events
+   * published, paid subscriptions and their money (UAH). "(none)" is organic. Counters only, no personal data.
+   */
+  @Get("ads")
+  ads(@Query("days") days?: string, @Query("from") from?: string, @Query("to") to?: string) {
+    return this.acquisition.getAds(resolveRange({ days, from, to }));
+  }
+
   /** Visitors and page views of the website and the app (PostHog), with the UTM sources of the visits. */
   @Get("traffic")
   trafficReport(@Query("days") days?: string, @Query("from") from?: string, @Query("to") to?: string) {
